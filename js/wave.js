@@ -1,6 +1,6 @@
 // Tvar lámající se vlny. Řez vlnou je křivka (z,y), která se mění podle fáze p: hrb -> strmá stěna -> přepadající ret -> tuba -> bílá voda.
 // Stejná tabulka slouží jízdě (procesor) i kreslení (grafická karta).
-import * as THREE from 'three';import{clamp,lerp,sstep}from'./core.js?v=3';
+import * as THREE from 'three';import{clamp,lerp,sstep}from'./core.js?v=4';
 const g=z=>Math.exp(-((z/(z<0?1.6:2.3))**2)),k0=[-7,-5.6,-4.4,-3.5,-2.8,-2.25,-1.8,-1.42,-1.08,-.78,-.52,-.3,-.12,.05,.25,.5,.85,1.35,2.1,3.2,4.8,7];
 const mk=(p,z,y)=>({p,z,y});
 const K3=[[-7,-5.4,-4.1,-3.2,-2.5,-1.9,-1.35,-.80,-.42,-.25,-.30,-.62,-1.25,-2.02,-1.74,-1.05,-.15,.75,1.8,3.1,4.8,7],[0,-.01,-.05,-.09,-.11,-.10,-.06,.05,.24,.50,.76,.93,.84,-.02,.62,1.0,1.07,.86,.5,.2,.04,0]];
@@ -27,32 +27,52 @@ export function bakeLight(sun){const el=Math.atan2(sun.y,Math.hypot(sun.z,sun.x*
     let u=0;for(const d of[-.10,-.03,.04,.11]){const e=Math.max(.06,el+d),dz=Math.cos(e),dy=Math.sin(e);u+=(nz*dz+ny*dy>0&&!hit(j,z,y,dz,dy,k))?.25:0}SU[o]=u;const pw=sstep(.74,.90,j/(NP-1));if(pw>0){SV[o]=lerp(SV[o],.55+.45*Math.max(0,ny),pw);SU[o]=lerp(SU[o],clamp((nz*Math.cos(el)+ny*Math.sin(el)+.25)/.5,0,1),pw)}}
   const a=new Uint16Array(NP*NT*4),b=new Uint16Array(NP*NT*4);for(let o=0;o<NP*NT;o++){a[o*4]=half(Z[o]);a[o*4+1]=half(Y[o]);a[o*4+2]=half(A[o]);a[o*4+3]=half(H2[o]);b[o*4]=half(SV[o]);b[o*4+1]=half(SU[o])}
   const mkT=(t,d)=>{if(t){t.image.data.set(d);t.needsUpdate=true;return t}t=new THREE.DataTexture(d,NT,NP,THREE.RGBAFormat,THREE.HalfFloatType);t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;return t};tx.a=mkT(tx.a,a);tx.b=mkT(tx.b,b)}
-// stav vlny: xb = místo lámání, H = výška, L = délka tuby (v násobcích H), c = rychlost proudu vody
-export const S={xb:0,H:3,L:2.6,c:5.5,vp:8,T:0};
-const nz=(x,T)=>.35*Math.sin(x*.9+T*.7)+.25*Math.sin(x*2.3-T*1.1)+.16*Math.sin(x*5.1+T*.5);
-export const phase=s=>s>7?lerp(.32,0,sstep(7,26,s)*.6+.4*clamp((s-7)/19,0,1)):s>1.5?lerp(.46,.32,(s-1.5)/5.5):s>-.8?lerp(.60,.46,(s+.8)/2.3):s>-S.L?lerp(.72,.60,(s+S.L)/(S.L-.8)):lerp(1,.72,clamp((s+S.L+1.6)/1.6,0,1));
-export const hgt=s=>lerp(.28,1,sstep(36,6,s))*lerp(1,.72,sstep(-S.L-2,-S.L-22,s));
-export const bend=s=>s>0?s*s*.0055:0;
-const R={};
-export function at(x,t,o={}){const s=(x-S.xb)/S.H+nz(x,S.T)*.18*(1-sstep(3,9,Math.abs((x-S.xb)/S.H)))*0,p=phase(s),h=hgt(s)*S.H,fj=p*(NP-1),j=Math.min(NP-2,fj|0),f=fj-j,fk=clamp(t,0,1)*(NT-1),k=Math.min(NT-2,fk|0),g=fk-k,a=j*NT+k,w0=(1-f)*(1-g),w1=(1-f)*g,w2=f*(1-g),w3=f*g,m=(M)=>M[a]*w0+M[a+1]*w1+M[a+NT]*w2+M[a+NT+1]*w3;
-  o.z=m(Z)*h+bend(s)*S.H;o.y=m(Y)*h;o.a=m(A)*h;o.p=p;o.s=s;o.h=h;o.v=m(SV);o.u=m(SU);return o}
+// ---------- moře: vlny jdou jedna za druhou od obzoru k pláži ----------
+// S: stav moře. H = výška, c = rychlost vln k pláži, vp = rychlost lámání podél vlny, D = rozestup
+export const S={H:3,L:2.6,c:5.6,vp:7.5,D:62,T:0};
+export const waves=[];const adj=new Map;let cur=null;export const use=w=>cur=w;export const now=()=>cur;
+const rnd=(n,k)=>{const s=Math.sin(n*127.1+k*311.7)*43758.5453;return s-Math.floor(s)};
+export function sea(H){S.H=H;const k=Math.sqrt(H/3);S.c=5.6*k;S.vp=7.5*k;S.D=Math.max(62,H*20.6);adj.clear();waves.length=0}
+// přepočítá všechny vlny pro daný čas; cz = kde je kamera (vlny se rodí za ní)
+export function update(cz){const far=Math.max(300,cz+270),c=S.c*S.T,D=S.D,n0=Math.ceil((c-214)/D),n1=Math.floor((c+far)/D),old=new Map(waves.map(w=>[w.n,w]));waves.length=0;
+  for(let n=n0;n<=n1;n++){const w=old.get(n)||{n,H:S.H*(.82+.42*rnd(n,1)),PX:430*Math.sqrt(S.H/3)*(.9+.3*rnd(n,2)),xp:rnd(n,3)*900,zb:-5+150*rnd(n,4),L0:rnd(n,5)*6};w.z=n*D-c;w.L=2.6+.8*Math.sin(S.T*.33+w.L0);w.q=1.2*w.H;w.R=S.vp*(w.zb-w.z)/S.c+(adj.get(n)||0);w.amp=sstep(-208,-135,w.z)*sstep(far,far-80,w.z)*.97+.03;waves.push(w)}
+  for(let i=0;i<waves.length;i++){const w=waves[i];w.zA=i?(waves[i-1].z+w.z)/2:-320;w.zB=i<waves.length-1?(waves[i+1].z+w.z)/2:far+2800}if(cur)cur=waves.find(w=>w.n==cur.n)||waves[0];else cur=waves[0]}
+export const push_=(w,d)=>adj.set(w.n,(adj.get(w.n)||0)+d);
+export const waveAt=z=>{for(const w of waves)if(z<w.zB)return w;return waves[waves.length-1]};
+export const phase=(s,L=2.6)=>s>7?lerp(.32,0,sstep(7,26,s)*.6+.4*clamp((s-7)/19,0,1)):s>1.5?lerp(.46,.32,(s-1.5)/5.5):s>-.8?lerp(.60,.46,(s+.8)/2.3):s>-L?lerp(.72,.60,(s+L)/(L-.8)):lerp(1,.72,clamp((s+L+1.6)/1.6,0,1));
+export const hgt=(s,L=2.6)=>lerp(.28,1,sstep(36,6,s))*lerp(1,.42,sstep(-L-2,-L-20,s));
+export const bend=s=>s>0?1.1*(1-Math.exp(-s*s*.005)):0;
+// vzdálenost od místa lámání (v násobcích výšky); vlna se láme z vrcholu na obě strany
+export const sof=(x,w=cur)=>{let d=x-w.xp;d-=Math.round(d/w.PX)*w.PX;return(Math.sqrt(d*d+w.q*w.q)-w.q-w.R)/w.H};
+export const sideOf=(x,w=cur)=>{let d=x-w.xp;d-=Math.round(d/w.PX)*w.PX;return d<0?-1:1};
+export function at(x,t,o={},w=cur){const s=sof(x,w),p=phase(s,w.L),h=hgt(s,w.L)*w.H*w.amp,fj=p*(NP-1),j=Math.min(NP-2,fj|0),f=fj-j,fk=clamp(t,0,1)*(NT-1),k=Math.min(NT-2,fk|0),g=fk-k,a=j*NT+k,w0=(1-f)*(1-g),w1=(1-f)*g,w2=f*(1-g),w3=f*g,m=M=>M[a]*w0+M[a+1]*w1+M[a+NT]*w2+M[a+NT+1]*w3,b=bend(s)*w.H*w.amp;
+  o.z=m(Z)*h+b+w.z;o.y=m(Y)*h;o.a=m(A)*h+b-7*h+w.z;o.p=p;o.s=s;o.h=h;o.v=m(SV);o.u=m(SU);o.b=b;o.w=w;return o}
 const P0={},P1={},P2={},P3={};
 // souřadný trojhran povrchu: tx podél vlny, tt nahoru po stěně, n ven z vody
-export function frame(x,t,o){const e=.006;at(x,t,o);at(x+.25,t,P0);at(x-.25,t,P1);at(x,Math.min(1,t+e),P2);at(x,Math.max(0,t-e),P3);
-  let ax=.5,ay=P0.y-P1.y,az=P0.z-P1.z,l=Math.hypot(ax,ay,az);o.tx=o.tx||new THREE.Vector3;o.tt=o.tt||new THREE.Vector3;o.n=o.n||new THREE.Vector3;o.tx.set(ax/l,ay/l,az/l);const by=P2.y-P3.y,bz=P2.z-P3.z,m=Math.hypot(by,bz)||1e-4;o.tt.set(0,by/m,bz/m);o.m=m/(Math.min(1,t+e)-Math.max(0,t-e));// metrů na jednotku t
-  o.n.crossVectors(o.tt,o.tx).normalize();return o}
-// povrch nad daným z: vrátí t nejvyššího bodu (pro dopad)
-export function topAt(x,z,o={}){let b=-1e9,bt=-1;at(x,0,P0);let pz=P0.z,py=P0.y;if(z<=pz)return at(x,0,o),o.t=0,o.y=0,o;for(let i=1;i<=84;i++){const t=i/84;at(x,t,P0);if((pz-z)*(P0.z-z)<=0&&pz!=P0.z){const f=(z-pz)/(P0.z-pz),y=py+(P0.y-py)*f;if(y>b){b=y;bt=t-(1-f)/84}}pz=P0.z;py=P0.y}if(bt<0)return at(x,1,o),o.t=1,o.y=0,o;at(x,bt,o);o.t=bt;return o}
-// t podle délky oblouku
-export function byArc(x,arc){let lo=0,hi=1;for(let i=0;i<13;i++){const m=(lo+hi)/2;at(x,m,P0);if(P0.a<arc)lo=m;else hi=m}return(lo+hi)/2}
-export const WU={uWA:{value:null},uWB:{value:null},uW:{value:new THREE.Vector4()},uW2:{value:new THREE.Vector4()}};
-export function push(){WU.uWA.value=tx.a;WU.uWB.value=tx.b;WU.uW.value.set(S.xb,S.H,S.L,S.c);WU.uW2.value.set(S.T,S.flow,S.vp,0)}
-S.flow=0;
-// totéž pro grafickou kartu
-export const GLSL=`uniform sampler2D uWA,uWB;uniform vec4 uW,uW2;
+export function frame(x,t,o,w=cur){const e=.006;at(x,t,o,w);at(x+.25,t,P0,w);at(x-.25,t,P1,w);at(x,Math.min(1,t+e),P2,w);at(x,Math.max(0,t-e),P3,w);
+  let ax=.5,ay=P0.y-P1.y,az=P0.z-P1.z,l=Math.hypot(ax,ay,az);o.tx=o.tx||new THREE.Vector3;o.tt=o.tt||new THREE.Vector3;o.n=o.n||new THREE.Vector3;o.tx.set(ax/l,ay/l,az/l);const by=P2.y-P3.y,bz=P2.z-P3.z,m=Math.hypot(by,bz)||1e-4;o.tt.set(0,by/m,bz/m);o.n.crossVectors(o.tt,o.tx).normalize();return o}
+// kam až jde přední strana souvisle (TM) a odkud zadní (BM)
+const TM=[],BM=[];for(let j=0;j<NP;j++){let k=0;while(k<NT-1&&Z[j*NT+k+1]>=Z[j*NT+k]-1e-4)k++;TM.push(k/(NT-1));k=NT-1;while(k>0&&Z[j*NT+k-1]<=Z[j*NT+k]+1e-4)k--;BM.push(k/(NT-1))}
+export const tmax=p=>{const f=p*(NP-1),j=Math.min(NP-1,Math.max(0,Math.round(f)));return TM[j]};
+// drobné vlnění pro houpání (stejné jako v kreslení)
+export const chop=(x,l)=>{const T=S.T;return 1.2*(.050*Math.sin(x*.52+l*.78-T*1.9)+.036*Math.sin(-x*.92+l*1.05-T*2.5+1.3)+.026*Math.sin(x*1.75+l*.62-T*2.9+2.1))};
+const flat=(x,z,w,o)=>{at(x,0,o,w);const d=z-w.z;o.t=d<0?0:1;o.z=z;o.y=0;o.a=z;o.v=o.u=1;o.flat=1;o.tx=(o.tx||new THREE.Vector3).set(1,0,0);o.tt=(o.tt||new THREE.Vector3).set(0,0,1);o.n=(o.n||new THREE.Vector3).set(0,1,0);return o};
+// povrch v místě (x,z) na přední (side=-1) nebo zadní (1) straně; wall = stěna nepustí dál
+export function query(x,z,side,o={}){const w=waveAt(z);o.wall=0;o.flat=0;at(x,0,P0,w);if(z<=P0.z)return o.side=-1,o.free=1,flat(x,z,w,o);at(x,1,P1,w);if(z>=P1.z)return o.side=1,o.free=1,flat(x,z,w,o);
+  const j=Math.round(P0.p*(NP-1)),full=TM[j]>.99;let lo=0,hi=1;if(!full){if(side<0)hi=TM[j]-.004;else lo=BM[j]+.004}at(x,lo,P0,w);at(x,hi,P1,w);let t;if(z>=P1.z){t=hi;o.wall=z-P1.z>.02?1:0}else if(z<=P0.z){t=lo;o.wall=P0.z-z>.02?-1:0}else{for(let i=0;i<14;i++){const m=(lo+hi)/2;at(x,m,P0,w);if(P0.z<z)lo=m;else hi=m}t=(lo+hi)/2}
+  frame(x,t,o,w);o.t=t;o.free=full;o.side=full?(t<TIP?-1:1):side;return o}
+// nejvyšší voda nad daným místem
+export function top(x,z,o={}){const w=waveAt(z);at(x,0,P0,w);if(z<=P0.z)return flat(x,z,w,o);let b=-1e9,bt=-1,pz=P0.z,py=P0.y;for(let i=1;i<=60;i++){const t=i/60;at(x,t,P0,w);if((pz-z)*(P0.z-z)<=0&&pz!=P0.z){const f=(z-pz)/(P0.z-pz),y=py+(P0.y-py)*f;if(y>b){b=y;bt=t-(1-f)/60}}pz=P0.z;py=P0.y}if(bt<0)return flat(x,z,w,o);o.flat=0;at(x,bt,o,w);o.t=bt;return o}
+// kde je teď voda s danou značkou (brázda za prknem)
+export function byLab(x,l,o={}){const w=waveAt(l);at(x,0,P0,w);if(l<=P0.a)return flat(x,l,w,o);at(x,TIP,P1,w);if(l>P1.a){top(x,l,o);if(!o.flat)frame(x,o.t,o,w);return o}let lo=0,hi=TIP;for(let i=0;i<12;i++){const m=(lo+hi)/2;at(x,m,P0,w);if(P0.a<l)lo=m;else hi=m}o.t=(lo+hi)/2;o.flat=0;return frame(x,o.t,o,w)}
+// totéž pro grafickou kartu; uW = vrchol, výška, délka tuby, rozsah lámání; uWz = poloha, hranice, síla; uWp = opakování, zaoblení, rychlost
+export const mkU=()=>({uWA:{value:tx.a},uWB:{value:tx.b},uW:{value:new THREE.Vector4()},uWz:{value:new THREE.Vector4()},uWp:{value:new THREE.Vector4()}});
+export const setU=(u,w)=>{u.uWA.value=tx.a;u.uWB.value=tx.b;u.uW.value.set(w.xp,w.H,w.L,w.R);u.uWz.value.set(w.z,w.zA,w.zB,w.amp);u.uWp.value.set(w.PX,w.q,S.vp,0)};
+export const GLSL=`uniform sampler2D uWA,uWB;uniform vec4 uW,uWz,uWp;
+float sof(float x){float d=x-uW.x;d-=floor(d/uWp.x+.5)*uWp.x;return(sqrt(d*d+uWp.y*uWp.y)-uWp.y-uW.w)/uW.y;}
 float phase(float s){float L=uW.z;return s>7.?mix(.32,0.,smoothstep(7.,26.,s)*.6+.4*clamp((s-7.)/19.,0.,1.)):s>1.5?mix(.46,.32,(s-1.5)/5.5):s>-.8?mix(.60,.46,(s+.8)/2.3):s>-L?mix(.72,.60,(s+L)/(L-.8)):mix(1.,.72,clamp((s+L+1.6)/1.6,0.,1.));}
-float hgt(float s){float L=uW.z;return mix(.28,1.,1.-smoothstep(6.,36.,s))*mix(.72,1.,smoothstep(-L-22.,-L-2.,s));}
+float hgt(float s){float L=uW.z;return mix(.28,1.,1.-smoothstep(6.,36.,s))*mix(.42,1.,smoothstep(-L-20.,-L-2.,s));}
 vec2 wuv(float p,float t){return vec2((t*${NT-1}.+.5)/${NT}.,(p*${NP-1}.+.5)/${NP}.);}
-// vrací z,y,oblouk,tloušťku v metrech
-vec4 wv(float x,float t,out float p,out float h){float s=(x-uW.x)/uW.y;p=phase(s);h=hgt(s)*uW.y;vec4 a=textureLod(uWA,wuv(p,t),0.)*h;a.x+=s>0.?s*s*.0055*uW.y:0.;return a;}
+// vrací z (světové), y, značku vody (světovou), tloušťku v metrech
+vec4 wv(float x,float t,out float p,out float h){float s=sof(x);p=phase(s);h=hgt(s)*uW.y*uWz.w;vec4 a=textureLod(uWA,wuv(p,t),0.)*h;float b=s>0.?1.1*(1.-exp(-s*s*.005))*uW.y*uWz.w:0.;a.x+=b+uWz.x;a.z+=b-7.*h+uWz.x;return a;}
 `;

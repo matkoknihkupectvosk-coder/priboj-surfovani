@@ -1,5 +1,5 @@
 // Surfař a prkno: model, postoje, fyzika jízdy po vlně, skoky, pády
-import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=3';import*as Wv from'./wave.js?v=3';import{Body,J,align}from'./body.js?v=3';
+import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=4';import*as Wv from'./wave.js?v=4';import{Body,J,align}from'./body.js?v=4';
 let H,buf,off,tCol,tNrm,G=[];
 export async function loadMan(){[H,buf,off]=await load.bin('surfar.txt');[tCol,tNrm]=await Promise.all([load.tex('surfar.jpg',true),load.tex('surfar_n.jpg')]);
   G=H.l.map(([nv,ni,p,n,u,b,w,ix])=>{const e=new THREE.BufferGeometry,P=new Int16Array(buf,off+p,nv*3),f=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)f[i]=P[i]/14000;e.setAttribute('position',new THREE.BufferAttribute(f,3));e.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,off+n,nv*3).slice(),3,true));e.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(buf,off+u,nv*2).slice(),2,true));e.setAttribute('aB',new THREE.BufferAttribute(new Uint8Array(buf,off+b,nv*4).slice(),4));e.setAttribute('aW',new THREE.BufferAttribute(new Uint8Array(buf,off+w,nv*4).slice(),4,true));e.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,off+ix,ni).slice(),1));return e})}
@@ -31,55 +31,68 @@ export function boardTex(c=['#f4efe2','#e2572b','#f2a52d','#15616d']){const cv=d
   const t=new THREE.CanvasTexture(cv);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 export function makeBoard(c,other){const g=new THREE.Group,m=new THREE.MeshPhysicalMaterial({map:boardTex(c),roughness:.32,clearcoat:other?0:.8,clearcoatRoughness:.08,envMap:W.env});if(!other){m.onBeforeCompile=s=>{Object.assign(s.uniforms,lit);s.fragmentShader=litP(s.fragmentShader)};m.customProgramCacheKey=()=>'prk'}const b=new THREE.Mesh(boardGeo(),m);b.castShadow=b.receiveShadow=!other;g.add(b);if(!other){const fm=new THREE.MeshPhysicalMaterial({color:0x15616d,roughness:.25,envMap:W.env,transparent:true,opacity:.92}),f=finGeo();for(const[x,z,r]of[[0,-.72,0],[.15,-.52,.07],[-.15,-.52,-.07]]){const k=new THREE.Mesh(f,fm);k.position.set(x,.032,z);k.rotation.y=r;g.add(k)}}return g}
 // ---------- jízda ----------
-const F={},Q0=new THREE.Quaternion,Mx=new THREE.Matrix4,hd=V(),sd=V();
-export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;this.tilt=new THREE.Group;this.root.add(this.tilt);scene.add(this.root);this.man=new Man(this.tilt,LITE?1:0);this.board=makeBoard();this.tilt.add(this.board);this.p=V();this.n=V(0,1,0);this.v3=V();this.A=new Body(H.bones,H.par,new Float32Array(buf,off+H.rest,H.bones.length*16));this.B=new Body(H.bones,H.par,new Float32Array(buf,off+H.rest,H.bones.length*16));this.po={cr:.45,le:0,tw:0,ar:.5,gr:0,ha:0,sh:0};this.reset(0)}
-  reset(x){this.x=x;this.t=.40;this.ph=0;this.u=4;this.w=0;this.st='lie';this.air=0;this.fall=0;this.pop=0;this.steer=0;this.lean=0;this.spin=0;this.yr=0;this.tube=0;this.inT=0;this.s=4;this.hi=0;this.pump=0;this.tt=0;this.dAir=0;this.fl=0;this.sq=0;this.tilt.add(this.man.mesh);this.man.mesh.position.set(0,0,0);this.man.mesh.quaternion.identity();this.board.position.set(0,0,0);this.board.quaternion.identity();this.tilt.add(this.board);this.place()}
-  place(){Wv.frame(this.x,this.t,F);this.p.set(this.x,F.y,F.z);this.n.copy(F.n);this.F=F;this.s=F.s;this.ph0=F.p}
-  // I={st,gas,br,jump}; ev = události
-  step(dt,I,ev){this.tt+=dt;if(this.st=='fall')return this.tumble(dt,ev);if(this.st=='air')return this.fly(dt,I,ev);const H_=Wv.S.H,k=Math.sqrt(H_/3);
-    this.steer=damp(this.steer,I.st,I.st?8:10,dt);Wv.frame(this.x,this.t,F);this.F=F;this.s=F.s;const slope=clamp(F.tt.y,-1,1),up=F.n.y;
-    if(this.st=='lie'){// pádlování: vlna jezdce nadzvedne
-      this.u=damp(this.u,Wv.S.vp*.92,1.2,dt);this.x+=this.u*dt;const tg=.335;this.t=damp(this.t,tg,1.2,dt);this.place();return}
-    const pop=this.pop<1;if(pop)this.pop=Math.min(1,this.pop+dt*2.1);
-    // zatáčení: doprava = nahoru po stěně
-    const spd=Math.abs(this.u),yr=this.steer*(2.9-.035*spd)*clamp(spd/4,.25,1)*(I.br?1.25:1)*(pop?.3:1);this.yr=damp(this.yr,yr,14,dt);let dph=this.yr*dt;
-    if(!I.st&&!pop){const tg=clamp((.40-this.t)*1.6,-.35,.35);dph+=wrapA(tg-this.ph)*(1-Math.exp(-1.25*dt))}
-    const c0=Math.cos(this.ph),s0=Math.sin(this.ph);let vx=this.u*c0-this.w*s0,va=this.u*s0+this.w*c0;this.ph+=dph;const c=Math.cos(this.ph),s=Math.sin(this.ph);let al=vx*c+va*s,la=-vx*s+va*c;
-    const g=7.6*k,face=clamp(slope*1.25,0,1)*(up>-.2?1:.3);// tíha po svahu, tah vlny
-    al+=(-g*slope*s*(s*al>0?.62:1.05))*dt;la+=(-g*slope*c)*dt;const drive=(6.2+(I.gas?3.0:0))*k*face*(c>-.2?Math.max(.55,c*.75+.25):.4);al+=drive*dt;if(this.t<.24)al-=(.6+al*.08)*dt*sstep(.22,.08,this.t);al-=(al*Math.abs(al)*.034/k+al*.03)*dt;if(I.br&&al>4.6*k)al-=(5.5+al*.3)*dt;if(!I.br&&c>.1){const w=Wv.S.vp*1.03;if(al<w&&this.t>.17)al+=(w-al)*1.5*dt}
-    const flow=1.9*k*face*c,grip=I.br?3.2:5.2;const la0=la;la=flow+(la-flow)*Math.exp(-grip*dt);al+=Math.sign(al)*Math.abs(la0-la)*.22;this.sq=damp(this.sq,clamp(Math.abs(la0-flow)/4.5+Math.abs(this.yr)*spd*.028,0,1.4),10,dt);
-    this.u=al;this.w=la;vx=al*c-la*s;va=al*s+la*c;this.vx=vx;this.va=va;const ox=this.x,ot=this.t;this.x+=vx*F.tx.x*dt;this.t+=va*dt/Math.max(.5,F.m);
-    this.pump=damp(this.pump,I.gas&&!I.st?1:0,5,dt);
-    // hrana vlny
-    Wv.frame(this.x,clamp(this.t,0,1),F);const tp=Wv.TIP,pz=F.p;this.s=F.s;
-    if(this.t<.03){this.t=.03;this.u*=1-1.5*dt}
-    const lip=pz<.40?tp-.035:lerp(tp-.06,tp-.15,sstep(.40,.53,pz));
-    if(this.t>lip&&va>0){if(pz<.545&&Wv.S.H>1.3&&(I.jump?va>1.5*k:va>7.2*k)){this.launch(ev,va,vx,I);return}if(pz<.38){if(I.st>.5&&spd<4.5*k||(this.ovr=(this.ovr||0)+(I.st>.5?dt:-dt))>.8){if(this.t>tp+.04){this.ovr=0;ev('out');return}}else{this.t=Math.min(this.t,lip+.012);this.ph+=wrapA(-.55-this.ph)*(1-Math.exp(-5*dt));this.w=Math.min(this.w,0)}}else if(pz<.545){// balancuje na hraně
-          this.fl+=dt;this.t=lip;this.ph+=wrapA(-.9-this.ph)*(1-Math.exp(-4*dt));this.w=Math.min(0,this.w);if(this.fl>.9&&pz>.5)return this.wipe(ev,'ret')}else{// strop tuby
-          this.t=lip;this.ph+=wrapA(-.6-this.ph)*(1-Math.exp(-5*dt));this.u*=1-.6*dt;if(va>4.6*k)return this.wipe(ev,'strop')}}else if(this.fl>0){if(this.fl>.25)ev('floater',this.fl);this.fl=0}
-    if(this.t>tp+.10&&pz<.4){ev('out');return}
-    if(pz>.80&&this.t>.10)return this.wipe(ev,'pena');if(pz>.90)return this.wipe(ev,'pena');
-    // tuba: ret je před jezdcem i nad ním
-    const o=Wv.at(this.x,tp),zP=F.z;const inT=pz>.515&&o.z<zP-.15&&o.y<F.y+1.9*Math.min(1,H_/2.4)&&this.t>.14;this.inT=damp(this.inT,inT?1:0,6,dt);if(inT){this.tube+=dt;ev('tube',dt)}else if(this.tube>0&&this.inT<.25){ev('tubeEnd',this.tube);this.tube=0}
-    this.hi=this.t;this.p.set(this.x,F.y,F.z);this.n.copy(F.n);this.lean=damp(this.lean,clamp(this.yr*.26*(.5+spd*.06),-.62,.62),9,dt);this.v3.copy(F.tx).multiplyScalar(vx).addScaledVector(F.tt,va);if(spd<1.2&&F.s>12)ev('lost')}
-  launch(ev,va,vx,I){const k=Math.sqrt(Wv.S.H/3);this.st='air';this.air=0;this.spin=0;this.fl=0;this.v3.set(Math.max(vx*.98,Wv.S.vp*(this.s<1.8?1.12:.98)),Math.min(8.5*k,va*.92+1.1+(I.jump?1.4:0)),-1.3-va*.20);this.p.set(this.x,F.y+.05,F.z);this.q0=this.root.quaternion.clone();this.y0=Math.atan2(this.v3.x,this.v3.z);this.yaw=0;this.land=null;this.gr=0;ev('launch',va)}
-  fly(dt,I,ev){this.air+=dt;this.steer=damp(this.steer,I.st,6,dt);this.yr=damp(this.yr,this.steer*5.4,4,dt);this.yaw+=this.yr*dt;if(!I.st){const t0=Math.round(this.yaw/Math.PI/2)*Math.PI*2;this.yaw+=(t0-this.yaw)*(1-Math.exp(-3.2*dt))}this.gr=damp(this.gr,I.jump||I.br?1:0,9,dt);if(this.gr>.6)this.grT=(this.grT||0)+dt;this.v3.y-=9.2*dt;{const c=Wv.at(this.x,Wv.TIP-.10,{});this.v3.z+=clamp((c.z-.5*Wv.S.H*.5-this.p.z)*2.2,-5,3)*dt}this.p.addScaledVector(this.v3,dt);this.x=this.p.x;const o=Wv.topAt(this.x,this.p.z,{});this.s=o.s;this.sf=o.y;
-    if(this.p.y<=o.y&&this.v3.y<0){const rot=Math.round(this.yaw/Math.PI/2*2)/2,er=Math.abs(wrapA(this.yaw-rot*Math.PI*2)),T={air:this.air,rot:Math.abs(rot),grab:(this.grT||0)>.25};this.grT=0;if(o.p>.515&&o.t>.45)return this.wipe(ev,'ret');if(o.t>Wv.TIP+.04&&o.p<.5){ev('out');return}if(er>1.05)return this.wipe(ev,'dopad');this.t=o.t;Wv.frame(this.x,this.t,F);const va=this.v3.dot(F.tt),vx=this.v3.dot(F.tx);const ph=Math.atan2(va*.55,vx);this.ph=clamp(ph,-1.15,.4);this.u=Math.hypot(vx,va*.8)*.98;this.w=0;this.st='ride';this.yaw=0;this.dAir=1;this.land=er;ev('land',T)}
+const F={},E0={},E1={},Q0=new THREE.Quaternion,Mx=new THREE.Matrix4,hd=V(),sd=V();
+export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;this.tilt=new THREE.Group;this.root.add(this.tilt);scene.add(this.root);this.man=new Man(this.tilt,LITE?1:0);this.board=makeBoard();this.tilt.add(this.board);this.p=V();this.n=V(0,1,0);this.v3=V();this.A=new Body(H.bones,H.par,new Float32Array(buf,off+H.rest,H.bones.length*16));this.B=new Body(H.bones,H.par,new Float32Array(buf,off+H.rest,H.bones.length*16));this.po={cr:.45,le:0,tw:0,ar:.5,gr:0,ha:0,sh:0}}
+  // postaví jezdce na místo (x,z), natočí ho směrem a (0 = podél pláže doprava, -90° = k pláži)
+  reset(x,z,a=-1.57,v=0){Object.assign(this,{x,z,a,v,t:0,ph:0,u:v,st:'lie',side:-1,air:0,fall:0,pop:0,steer:0,lean:0,yr:0,yaw:0,tube:0,inT:0,s:9,pump:0,tt:this.tt||0,dAir:0,sq:0,dv:0,vy:0,cool:0,sx:1,onF:0,foam:0,out:0});this.body();Wv.query(x,z,-1,F);this.y=F.y;this.p.set(x,F.y,z);this.n.copy(F.n);this.v3.set(0,0,0)}
+  body(){this.tilt.add(this.man.mesh);this.man.mesh.position.set(0,0,0);this.man.mesh.quaternion.identity();this.board.position.set(0,0,0);this.board.quaternion.identity();this.tilt.add(this.board)}
+  // I={st,gas,br,jump}; ev = události. Jezdec se hýbe volně po moři, vlny pod ním procházejí a on po nich klouže dolů.
+  step(dt,I,ev){this.tt+=dt;this.cool=Math.max(0,this.cool-dt);const c=Wv.S.c;if(this.st=='fall')return this.tumble(dt,ev);if(this.st=='air')return this.fly(dt,I,ev);if(this.st=='dive')return this.under(dt,I,ev);
+    const o=Wv.query(this.x,this.z,this.side,F),w=o.w,k=Math.sqrt(w.H/3);this.side=o.side;let fx=Math.cos(this.a),fz=Math.sin(this.a);const sl=Math.hypot(o.n.x,o.n.z),stand=this.st=='ride',foam=!o.flat&&o.p>.76&&o.t>.18&&o.t<.72&&o.h>.45;
+    const onF=this.onF=!o.flat&&o.side<0&&o.h>.45&&sl>.10&&o.t<Wv.TIP&&!foam;this.foam=damp(this.foam,foam?1:0,6,dt);
+    // --- tíha, tah a odpor ---
+    const g=o.n.x*fx+o.n.z*fz;let v=this.v;v+=g*(g>0?9.6:4.2)*k*(foam?0:1)*dt;
+    const wait=fz<-.15&&!onF&&!foam&&o.h>1&&w.z>this.z&&w.z-this.z<w.H*9.5;if(wait&&v>c*.72)v-=(v-c*.72)*2.2*dt;const top=wait?Math.min(stand?7.4:3.9,c*.72):stand?7.4:3.9;if(I.gas&&v<top)v+=(stand?4.6:3.4)*dt;v-=(v*v*.030/k+v*(I.gas||onF?.05:.16))*dt;if(!I.gas&&!onF&&!foam&&v<5)v-=.5*dt;
+    const shore=fz<.2;if(onF&&shore&&!I.br){const want=Math.hypot(c,Wv.S.vp*.96)*(I.gas?1.16:1);if(v<want&&(stand||fz<-.1))v+=(want-v)*(stand?1.5:1.1)*dt}
+    if(I.br){if(onF&&shore){const want=Math.hypot(c,Wv.S.vp*.80);v+=(want-v)*2*dt}else if(v>0)v-=7*dt}if(foam)v=damp(v,fz<.2?c*1.04:4,2.2,dt);v=clamp(v,0,26*Math.max(1,k));this.v=v;
+    // --- zatáčení ---
+    this.steer=damp(this.steer,I.st,I.st?9:11,dt);const yr=this.steer*(stand?2.75-.035*v:1.9)*clamp(v/3,.5,1)*(I.br?1.3:1);this.yr=damp(this.yr,yr,14,dt);let da=this.yr*dt;
+    if(Math.abs(fx)>.25)this.sx=Math.sign(fx);
+    if(!I.st&&onF&&shore&&stand&&this.pop>.6){// bez řízení se prkno samo drží na stěně a jede od pěny
+      if(Math.abs(fx)<.25)this.sx=Wv.sideOf(this.x,w);Wv.at(this.x,o.p>.5?.35:.345,E0,w);const er=clamp(E0.z-this.z,-2.5,2.5),vz=-c+er*1.5,hz=clamp(vz/Math.max(v,c*.9),-.96,.15),ta=Math.atan2(hz,this.sx*Math.sqrt(1-hz*hz));da+=wrapA(ta-this.a)*(1-Math.exp(-3.2*dt))}
+    this.a=wrapA(this.a+da);fx=Math.cos(this.a);fz=Math.sin(this.a);
+    this.x+=fx*v*dt;this.z+=fz*v*dt;
+    // pláž: na mělčině prkno zastaví
+    const zs=this.shore?this.shore(this.x)+10:-200;if(this.z<zs){this.z=zs;this.v*=1-4*dt;if(!this.bea)ev('beach');this.bea=1}else if(this.z>zs+6)this.bea=0;
+    // --- vlna: stěna, pěna, hřeben ---
+    const q=Wv.query(this.x,this.z,this.side,F),sea=fz>.22||(!stand&&fz>-.05);
+    const fm=!q.flat&&q.p>.76&&q.t>.18&&q.t<.72&&q.h>.45&&q.side<0;
+    if(fm){if(sea)return this.dive(ev);Wv.at(this.x,.19,E0,q.w);if(this.z>E0.z)this.z=Math.max(E0.z,this.z-9*dt);if(!this.fo)ev('foam');this.fo=1}
+    else if(q.wall>0&&q.side<0){if(sea&&!I.jump)return this.dive(ev);if(I.jump&&!this.cool&&q.p<.56)return this.launch(ev,5.2*k,I);Wv.at(this.x,Math.min(q.t,.43),E0,q.w);this.z=Math.min(this.z,E0.z);if(fz>-.5){const ta=Math.atan2(-.72,this.sx*.7);this.a+=wrapA(ta-this.a)*(1-Math.exp(-4*dt))}}
+    else if(q.wall<0&&q.side>0){return this.launch(ev,1.2,I)}// ze zadní strany přes ret dolů
+    if(!fm)this.fo=0;
+    const r=Wv.query(this.x,this.z,this.side,F);this.F=F;this.side=r.side;this.t=r.t;this.s=r.s;const y=r.y+Wv.chop(this.x,r.a)*(1-sstep(.1,.35,sl)),vy=(y-this.y)/Math.max(dt,.001);
+    // skok: mezerníkem kdekoli, na hřebeni sám od sebe při velké rychlosti
+    if(I.jump&&!this.jl&&stand&&!this.cool){this.y=y;this.p.set(this.x,y,this.z);this.jl=1;return this.launch(ev,Math.max(0,Math.min(this.vy,7))*.85+3.5,I)}this.jl=I.jump;
+    if(stand&&this.vy>3.1&&vy<this.vy-2.2&&!this.cool&&r.t>.4&&v>6)return this.launch(ev,Math.min(this.vy,8),I);
+    this.vy=damp(this.vy,clamp(vy,-12,12),16,dt);this.y=y;this.p.set(this.x,y,this.z);this.n.lerp(r.n,1-Math.exp(-(r.flat?5:16)*dt)).normalize();if(r.flat||sl<.1)this.n.x+=Math.cos(this.x*.52-Wv.S.T*1.9)*.02;
+    // leží / stojí
+    if(this.st=='lie'){if(v>3.75||(onF&&v>3.0&&fz<.1)){this.st='ride';this.pop=Math.max(this.pop,0);ev('pop')}else this.pop=Math.max(0,this.pop-dt*2)}else{this.pop=Math.min(1,this.pop+dt*2.2);if(v<2.2&&!onF&&!foam)this.st='lie'}
+    // pro kameru, zvuk, triky a postoj
+    const up=v*fz+c*(onF?1:0);this.ph=onF?Math.atan2(up,Math.abs(fx)*v+.01):0;this.vx=fx*v;this.u=v;this.hx=fx;this.hz=fz;this.sq=damp(this.sq,clamp(Math.abs(this.yr)*v*.052,0,1.4),10,dt);this.pump=damp(this.pump,I.gas&&!I.st&&stand?1:0,5,dt);this.lean=damp(this.lean,clamp(this.yr*.26*(.5+v*.06),-.62,.62),9,dt);
+    Wv.at(this.x,Wv.TIP,E0,r.w);const inT=!r.flat&&stand&&r.p>.515&&r.p<.80&&r.side<0&&E0.z<this.z-.12&&E0.y<y+1.9*Math.min(1.1,k*1.1)&&r.h>1;this.inT=damp(this.inT,inT?1:0,6,dt);if(inT){this.tube+=dt;ev('tube',dt)}else if(this.tube>0&&this.inT<.25){ev('tubeEnd',this.tube);this.tube=0}
+    // vlna, po které jede, se láme podle něj, aby ho neutekla ani nesežrala
+    if(onF&&stand){const s=this.s;let m=clamp((s-(I.br?-.1:4.3))*(s<0?.5:.16),-.75,.6);if(this.inT>.5&&I.br)m=Math.max(m,-.1)+.10*Math.sin(this.tt*1.9)+.9*sstep(3.6,5.4,this.tube);Wv.push_(r.w,Wv.S.vp*m*dt*(Math.abs(r.w.z-this.z)<60&&r.w.R>-26*r.w.H?1:0))}}
+  dive(ev){this.st='dive';this.dv=0;this.v=clamp(this.v,3.4,6);ev('dive')}
+  under(dt,I,ev){this.dv+=dt;const fz=Math.max(.35,Math.sin(this.a));this.steer=damp(this.steer,I.st,8,dt);this.a=wrapA(this.a+this.steer*1.2*dt);this.x+=Math.cos(this.a)*this.v*dt;this.z+=fz*(this.v+3)*dt;const o=Wv.top(this.x,this.z,F);const dp=sstep(0,.25,this.dv);this.y=damp(this.y,Math.min(-.75*dp,o.y-.9*dp),10,dt);this.p.set(this.x,this.y,this.z);this.n.lerp(hd.set(-Math.cos(this.a)*.25,1,-fz*.25),1-Math.exp(-6*dt)).normalize();this.pop=Math.max(0,this.pop-dt*4);this.inT=damp(this.inT,0,8,dt);this.lean=damp(this.lean,0,6,dt);this.u=this.v;this.sq=0;this.s=o.s;this.ph=0;this.onF=0;if(this.tube){ev('tubeEnd',this.tube);this.tube=0}
+    Wv.at(this.x,.80,E0,o.w);if((this.dv>.35&&(o.flat||(o.t>.78&&this.z>E0.z-.1)))||this.dv>3){this.side=o.flat&&o.t<.5?-1:1;this.st='lie';this.v=4.2;this.pop=0;this.y=o.y;this.cool=.6;ev('surface')}}
+  launch(ev,vy,I){const k=Math.sqrt(Wv.S.H/3);this.st='air';this.air=0;this.gr=0;this.yaw=0;this.cool=.35;let vz=this.v*Math.sin(this.a);if(this.onF&&Math.sin(this.a)<.3)vz=Math.min(vz,-Wv.S.c*1.06);this.v3.set(this.v*Math.cos(this.a),Math.min(vy,9*Math.max(1,k)),vz);this.p.y+=.06;this.w0=this.onF;ev('launch',vy)}
+  fly(dt,I,ev){this.air+=dt;this.steer=damp(this.steer,I.st,6,dt);this.yr=damp(this.yr,this.steer*5.6,5,dt);this.yaw+=this.yr*dt;if(!I.st){const t0=Math.round(this.yaw/Math.PI/2)*Math.PI*2;this.yaw+=(t0-this.yaw)*(1-Math.exp(-4*dt))}this.gr=damp(this.gr,(I.jump&&this.air>.25)||I.br?1:0,9,dt);if(this.gr>.6)this.grT=(this.grT||0)+dt;this.v3.y-=9.2*dt;this.p.addScaledVector(this.v3,dt);this.x=this.p.x;this.z=this.p.z;this.inT=damp(this.inT,0,6,dt);
+    const tp=Wv.top(this.x,this.z,F),fr=Wv.query(this.x,this.z,-1,E1);let y=tp.y,sd=tp.flat?-1:tp.t<Wv.TIP?-1:1;if(!fr.wall&&!tp.flat&&this.p.y<tp.y-.7){y=fr.y;sd=-1}this.s=tp.s;this.sf=y;
+    if(this.p.y<=y&&(this.v3.y<0||this.p.y<y-.4)){const rot=Math.round(this.yaw/Math.PI/2*2)/2,er=Math.abs(wrapA(this.yaw-rot*Math.PI*2)),T={air:this.air,rot:Math.abs(rot),grab:(this.grT||0)>.25};this.grT=0;if(er>1.3&&this.air>1.15)return this.wipe(ev,'dopad');this.v=Math.hypot(this.v3.x,this.v3.z)*(er>1?.7:.96);this.side=sd;this.st='ride';this.yaw=0;this.yr=0;this.dAir=1;this.y=y;this.vy=0;this.p.y=y;this.cool=.3;ev('land',T)}
     this.lean=damp(this.lean,0,4,dt)}
   // orientace těla a prkna
-  pose(dt,t){const po=this.po;if(this.st=='fall')return;
+  pose(dt,t){const po=this.po;if(this.st=='fall'||this.st=='off')return;
     if(this.st=='air'){const h=V(this.v3.x,clamp(this.v3.y*.55,-4,5),this.v3.z*.3).normalize(),up=V(0,1,0).addScaledVector(h,-h.y).normalize();sd.crossVectors(up,h);Mx.makeBasis(sd,up,h);const q=Q0.setFromRotationMatrix(Mx),y=new THREE.Quaternion().setFromAxisAngle(up,-this.yaw);this.root.quaternion.slerp(y.multiply(q),1-Math.exp(-dt*(this.air<.2?7:16)));this.root.position.copy(this.p)}
-    else{Wv.frame(this.x,clamp(this.t,0,1),F);hd.copy(F.tx).multiplyScalar(Math.cos(this.ph)).addScaledVector(F.tt,Math.sin(this.ph)).normalize();sd.crossVectors(F.n,hd).normalize();Mx.makeBasis(sd,F.n,hd);Q0.setFromRotationMatrix(Mx);this.root.quaternion.slerp(Q0,1-Math.exp(-dt*(this.st=='lie'?5:20)));this.root.position.copy(this.p).addScaledVector(F.n,-.035);if(!F.n.x&&0)0}
+    else{const n=this.n;hd.set(Math.cos(this.a),0,Math.sin(this.a));hd.addScaledVector(n,-hd.dot(n)).normalize();sd.crossVectors(n,hd).normalize();Mx.makeBasis(sd,n,hd);Q0.setFromRotationMatrix(Mx);this.root.quaternion.slerp(Q0,1-Math.exp(-dt*(this.st=='ride'?18:7)));this.root.position.copy(this.p).addScaledVector(n,-.035)}
     const spd=this.u||0,ride=this.st!='air';this.tilt.rotation.z=damp(this.tilt.rotation.z,ride?this.lean*.85:0,14,dt);// náklon na hranu
     this.tilt.rotation.x=damp(this.tilt.rotation.x,ride?-.03-.05*clamp(spd/12,0,1)+(this.sb||0):-.10*this.gr,10,dt);
     const tub=this.inT,b=this.man.b;const d=(k,v,r=8)=>po[k]=damp(po[k],v,r,dt);this.dAir=Math.max(0,this.dAir-dt*2);const pu=this.pump*Math.sin(t*6.5);
     d('cr',clamp(.40+Math.abs(this.lean)*.75+tub*.35+this.dAir*.5+pu*.22+(this.st=='air'?.45:0)+(1-this.pop)*.4,0,1));d('le',this.lean*1.25);d('tw',clamp(this.steer*-.9*(ride?1:1.4),-1.2,1.2)+pu*.1);d('ar',clamp(.5+Math.abs(this.lean)*.5-tub*.35+(this.st=='air'?.4:0),0,1));d('gr',this.st=='air'?this.gr:0,12);d('ha',ride&&tub>.4&&!this.steer?1:0,4);d('sh',(this.pump*.5)-(this.sb||0),6);po.t=t;
-    if(this.st=='lie')b.prone(t,this.pad??1);else if(this.pop<1){this.A.prone(t,0);this.B.surf(po);b.mix(this.A,this.B,sstep(0,1,this.pop))}else b.surf(po);this.man.sync()}
-  wipe(ev,why){if(this.st=='fall')return;this.pose(.016,this.tt);this.root.updateMatrixWorld(true);this.tilt.updateMatrixWorld(true);this.st='fall';this.fall=.001;const v=this.v3.clone().multiplyScalar(.75);v.y+=1.2;v.z-=why=='pena'||why=='ret'?3.5:1;const M=this.tilt.matrixWorld.clone();this.man.b.fall(M,v,V((Math.random()-.5)*6,(Math.random()-.5)*4,-5*Math.random()));this.sc.attach(this.man.mesh);this.man.mesh.position.set(0,0,0);this.man.mesh.quaternion.identity();this.man.mesh.scale.setScalar(1);this.sc.attach(this.board);this.bv={v:v.clone().add(V(1.5,3,-1)),w:V(3+Math.random()*4,2,(Math.random()-.5)*9)};this.tube=0;ev('wipe',why)}
+    if(this.pop<=0&&this.st!='air')b.prone(t,this.pad??1);else if(this.pop<1){this.A.prone(t,this.st=='lie'?this.pad:0);this.B.surf(po);b.mix(this.A,this.B,sstep(0,1,this.pop))}else b.surf(po);this.man.sync()}
+  wipe(ev,why){if(this.st=='fall')return;this.pose(.016,this.tt);this.root.updateMatrixWorld(true);this.tilt.updateMatrixWorld(true);this.st='fall';this.fall=.001;const v=this.v3.clone().multiplyScalar(.75);v.y+=1.2;v.z-=1;const M=this.tilt.matrixWorld.clone();this.man.b.fall(M,v,V((Math.random()-.5)*6,(Math.random()-.5)*4,-5*Math.random()));this.sc.attach(this.man.mesh);this.man.mesh.position.set(0,0,0);this.man.mesh.quaternion.identity();this.man.mesh.scale.setScalar(1);this.sc.attach(this.board);this.bv={v:v.clone().add(V(1.5,3,-1)),w:V(3+Math.random()*4,2,(Math.random()-.5)*9)};this.tube=0;ev('wipe',why)}
   tumble(dt,ev){this.fall+=dt;const b=this.man.b,T=this.fall,S=Wv.S,o={};// voda nadnáší, pěna převaluje a unáší k pláži
-    b.stepFall(dt,(x,z,y)=>-2.6,()=>null,()=>{});const turb=Math.max(0,1-T/2.6);for(const q of b.P){Wv.topAt(q.p.x,q.p.z,o);const d=o.y-q.p.y;if(d>0){const k=Math.min(1,d*2.2),vx=(q.p.x-q.o.x)*90,vy=(q.p.y-q.o.y)*90,vz=(q.p.z-q.o.z)*90;const ww=o.p>.7?1:.25,ax=-vx*2.2+Math.sin(T*7+q.p.z*3)*9*turb,ay=-vy*2.4+(13+k*3)*k+Math.cos(T*6+q.p.x*3)*11*turb*ww,az=-vz*2.2-(5.5*ww*turb)+Math.sin(T*8+q.p.x*4)*9*turb;q.p.x+=ax*dt*dt;q.p.y+=ay*dt*dt;q.p.z+=az*dt*dt}}
-    this.man.sync();const B=this.board,V0=this.bv;Wv.topAt(B.position.x,B.position.z,o);const de=o.y+.02-B.position.y;V0.v.y+=(de>0?clamp(de*60,0,26)-V0.v.y*5:-9.5)*dt;if(de>0){V0.v.x*=1-2.5*dt;V0.v.z+=(-2*(o.p>.7?1:.2)-V0.v.z)*1.5*dt;V0.w.multiplyScalar(1-2*dt)}B.position.addScaledVector(V0.v,dt);const w=V0.w.length();if(w>.01)B.quaternion.premultiply(Q0.setFromAxisAngle(hd.copy(V0.w).multiplyScalar(1/w),w*dt));
-    this.p.copy(b.P[1].p);this.x=this.p.x}
-  // první naskočení
-  up(q){this.st='ride';this.pop=0;this.ph=-.45;this.u=Wv.S.vp*(.95+.35*q);this.w=0}
+    b.stepFall(dt,(x,z,y)=>-2.6,()=>null,()=>{});const turb=Math.max(0,1-T/2.6);for(const q of b.P){Wv.top(q.p.x,q.p.z,o);const d=o.y-q.p.y;if(d>0){const k=Math.min(1,d*2.2),vx=(q.p.x-q.o.x)*90,vy=(q.p.y-q.o.y)*90,vz=(q.p.z-q.o.z)*90;const ww=o.p>.7?1:.25,ax=-vx*2.2+Math.sin(T*7+q.p.z*3)*9*turb,ay=-vy*2.4+(13+k*3)*k+Math.cos(T*6+q.p.x*3)*11*turb*ww,az=-vz*2.2-(5.5*ww*turb)+Math.sin(T*8+q.p.x*4)*9*turb;q.p.x+=ax*dt*dt;q.p.y+=ay*dt*dt;q.p.z+=az*dt*dt}}
+    this.man.sync();const B=this.board,V0=this.bv;Wv.top(B.position.x,B.position.z,o);const de=o.y+.02-B.position.y;V0.v.y+=(de>0?clamp(de*60,0,26)-V0.v.y*5:-9.5)*dt;if(de>0){V0.v.x*=1-2.5*dt;V0.v.z+=(-2*(o.p>.7?1:.2)-V0.v.z)*1.5*dt;V0.w.multiplyScalar(1-2*dt)}B.position.addScaledVector(V0.v,dt);const w=V0.w.length();if(w>.01)B.quaternion.premultiply(Q0.setFromAxisAngle(hd.copy(V0.w).multiplyScalar(1/w),w*dt));
+    this.p.copy(b.P[1].p);this.x=this.p.x;this.z=this.p.z;this.a=this.a;if(T>1.9){const a=this.a,z=this.z;this.reset(this.x,z,a,1);ev('back')}}
 }

@@ -1,5 +1,5 @@
 // Pobřeží: sopečné hory s džunglí, pláž, palmy, lodě, čekající surfaři. Kraj se po 2400 m opakuje, jízda nemá konec.
-import * as THREE from 'three';import{U,SKY,LITE,V,W,rng,clamp,lerp,sstep,load}from'./core.js?v=3';import{Man,makeBoard}from'./surfer.js?v=3';import*as Wv from'./wave.js?v=3';
+import * as THREE from 'three';import{U,SKY,LITE,V,W,rng,clamp,lerp,sstep,load}from'./core.js?v=4';import{Man,makeBoard}from'./surfer.js?v=4';import*as Wv from'./wave.js?v=4';
 export const PER=2400;
 const h2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};const PX=12;
 const vn=(x,y,px)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),w=a=>((a%px)+px)%px;return lerp(lerp(h2(w(i),j),h2(w(i+1),j),u),lerp(h2(w(i),j+1),h2(w(i+1),j+1),u),v)};
@@ -14,10 +14,10 @@ export async function coast(scene){const zem=await load.tex('zem.jpg',true,0,1);
    vec3 tl(vec2 uv,vec2 c,float l){return textureLod(tZ,(fract(uv)*.96+.02+c)*.5,l).rgb;}
    void main(){vec3 N=normalize(n);float s=N.y,hy=o.y;float a=fbm(o.xz*.035),b=fbm(o.xz*.16+o.y*.12),c=fbm(o.xz*.011+4.);
     // koruny stromů: kulovité hrbolky v normále
-    vec2 q=o.xz*.14+o.y*.05;vec2 i=floor(q);vec2 best=vec2(0.);float md=9.,id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=i+vec2(x,y),r=vec2(h21(g),h21(g+9.1));vec2 d=g+r-q;float l=dot(d,d);if(l<md){md=l;best=d;id=h21(g+3.7);}}
+    vec2 q=o.xz*.27+o.y*.10;vec2 i=floor(q);vec2 best=vec2(0.);float md=9.,id=0.;for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec2 g=i+vec2(x,y),r=vec2(h21(g),h21(g+9.1));vec2 d=g+r-q;float l=dot(d,d);if(l<md){md=l;best=d;id=h21(g+3.7);}}
     float wood=smoothstep(2.9,5.5,hy+b*2.);vec3 TN=normalize(N+vec3(-best.x,.25,-best.y)*.95*wood);float ao=mix(1.,smoothstep(1.,.05,md)*.75+.25,wood);
-    vec3 jung=mix(vec3(.030,.085,.018),vec3(.085,.16,.030),id*.7+.3*b)*mix(.75,1.25,a);jung=mix(jung,vec3(.13,.17,.045),smoothstep(.55,.75,c)*.6);
-    vec3 rock=mix(vec3(.13,.10,.075),vec3(.24,.20,.155),b)*(.6+.8*fbm(vec2(o.x*.05+o.z*.05,o.y*.012)));float cl=smoothstep(.62,.46,s+b*.16-.06);
+    vec3 jung=mix(vec3(.022,.060,.016),vec3(.068,.118,.030),id*.7+.3*b)*mix(.75,1.25,a);jung=mix(jung,vec3(.13,.17,.045),smoothstep(.55,.75,c)*.6);
+    vec3 rock=mix(vec3(.13,.10,.075),vec3(.24,.20,.155),b)*(.6+.8*fbm(vec2(o.x*.045-o.z*.02+b*1.5,o.y*.035+o.z*.03+a)));float cl=smoothstep(.62,.46,s+b*.16-.06);
     vec3 col=mix(jung,rock,cl);ao=mix(ao,1.,cl);TN=normalize(mix(TN,N,cl));
     vec3 sand=pow(vec3(.86,.74,.55),vec3(2.2))*(.85+.3*vn(o.xz*.7));sand*=mix(.55,1.,smoothstep(.15,1.1,hy));col=mix(sand,col,smoothstep(2.5,3.6,hy+(b-.5)*1.4));ao=mix(1.,ao,smoothstep(2.5,3.6,hy));
     float l=max(dot(TN,uSun),0.),sl=smoothstep(-.05,.35,dot(N,uSun));vec3 r=col*(uSC*l*sl*.318*1.05+uAmb*(.42+.38*TN.y)*ao+uSC*.03);
@@ -32,11 +32,11 @@ export async function coast(scene){const zem=await load.tex('zem.jpg',true,0,1);
       const sm=[];let sd=7;for(let i=0;i+5<ni;i+=6){sd=(sd*16807)%2147483647;const cut=e.attributes.aM.array[ID[i]*4+3]>4;if(cut&&sd/2147483647>.34)continue;for(let j=0;j<6;j++)sm.push(ID[i+j]);if(cut){const S=new Set([...ID.slice(i,i+6)]);const c=[0,0,0];for(const a of S)for(let j=0;j<3;j++)c[j]+=f[a*3+j]/S.size;for(const a of S)if(!e.done?.has(a))for(let j=0;j<3;j++)f[a*3+j]=c[j]+(f[a*3+j]-c[j])*1.55}}ID=new Uint16Array(sm)}e.setIndex(new THREE.BufferAttribute(ID,1));const T=new Float32Array(L.length*3);L.forEach((q,i)=>T.set(q.c||[1,1,1],i*3));e.setAttribute('iT',new THREE.InstancedBufferAttribute(T,3));const o=new THREE.InstancedMesh(e,pm,L.length);o.L=L;o.frustumCulled=false;scene.add(o);return o};
   const palms=[];for(let i=0;i<(LITE?90:210);i++){const x=r()*PER,z=shoreZ(x)-33-Math.pow(r(),1.7)*70;palms.push({x,z,y:land(x,z)-.3,r:r()*6,s:1.0+r()*.75,t:(r()-.5)*.22})}
   const col=[[1,.25,.2],[1,.85,.3],[.25,.5,.8],[.95,.95,.9],[.2,.65,.55]],umb=[],ch=[];for(let i=0;i<70;i++){const x=r()*PER,z=shoreZ(x)-16-r()*12;umb.push({x,z,y:land(x,z),r:r()*6,s:1.1,t:0,c:col[r()*5|0]});ch.push({x:x+1.2,z:z+.8,y:land(x+1.2,z+.8),r:r()*6,s:1,t:0})}
-  const boats=[];for(let i=0;i<9;i++)boats.push({x:r()*PER,z:-88-r()*70,y:0,r:r()*6,s:.9+r()*.3,t:0,b:1});const sail=[];for(let i=0;i<7;i++)sail.push({x:r()*PER,z:260+r()*700,y:0,r:r()*6,s:1+r()*.6,t:0,b:1});
+  const boats=[];for(let i=0;i<9;i++)boats.push({x:r()*PER,z:190+r()*130,y:0,r:r()*6,s:.9+r()*.3,t:0,b:1});const sail=[];for(let i=0;i<7;i++)sail.push({x:r()*PER,z:260+r()*700,y:0,r:r()*6,s:1+r()*.6,t:0,b:1});
   const I_=[inst('palma',palms),inst('slunecnik',umb),inst('monoblok',ch),inst('kutr',boats.slice(0,4)),inst('clun',boats.slice(4)),inst('plachetnice',sail)];
   // --- surfaři na čekačce ---
-  const pals=[];for(let i=0;i<(LITE?3:6);i++){const g=new THREE.Group,b=makeBoard([['#f2f2ee','#1f6fa8','#9fd3e6','#12324a'],['#f6e7b4','#d23c4b','#f0a33c','#3a2a4c'],['#eef3ee','#2c8f6b','#e8d25a','#1e4038']][i%3],1);g.add(b);scene.add(g);const m=new Man(g,2,[[.55,.12,.10],[.10,.16,.34],[.10,.34,.20],[.5,.36,.08],[.2,.2,.22],[.35,.10,.30]][i],1);pals.push({g,m,x:i*58+r()*20,z:-15-r()*9,ph:r()*6})}
-  const M=new THREE.Matrix4,q=new THREE.Quaternion,e=new THREE.Euler,v=V(),s3=V();let last=1e9;
+  const pals=[];for(let i=0;i<(LITE?3:6);i++){const g=new THREE.Group,b=makeBoard([['#f2f2ee','#1f6fa8','#9fd3e6','#12324a'],['#f6e7b4','#d23c4b','#f0a33c','#3a2a4c'],['#eef3ee','#2c8f6b','#e8d25a','#1e4038']][i%3],1);g.add(b);scene.add(g);const m=new Man(g,2,[[.55,.12,.10],[.10,.16,.34],[.10,.34,.20],[.5,.36,.08],[.2,.2,.22],[.35,.10,.30]][i],1);pals.push({g,m,x:i*58+r()*20,z:25+r()*95,ph:r()*6})}
+  const QT={},M=new THREE.Matrix4,q=new THREE.Quaternion,e=new THREE.Euler,v=V(),s3=V();let last=1e9;
   return{tiles,pals,upd(cx,t){const b=Math.floor(cx/PER);tiles.forEach((o,i)=>o.position.x=(b+i-1)*PER);
-    for(const o of I_){const mv=o.L[0].b;if(!mv&&Math.abs(cx-last)<40)continue;o.L.forEach((p,i)=>{const x=p.x+Math.round((cx+80-p.x)/PER)*PER;e.set(p.t+(mv?.05*Math.sin(t*.8+p.r*5):0),p.r,mv?.07*Math.sin(t*1.1+p.r*3):0);M.compose(v.set(x,p.y+(mv?.15*Math.sin(t*.9+p.r):0),p.z),q.setFromEuler(e),s3.setScalar(p.s));o.setMatrixAt(i,M)});o.instanceMatrix.needsUpdate=true}if(Math.abs(cx-last)>=40)last=cx;
-    const R=pals.length*58;for(const p of pals){p.x+=Math.round((cx+60-p.x)/R)*R;const o=Wv.topAt(p.x,p.z*Wv.S.H/3,{});p.g.position.set(p.x,o.y-.07+.06*Math.sin(t*1.3+p.ph),p.z*Wv.S.H/3);p.g.rotation.set(.04*Math.sin(t*1.1+p.ph),2.4+.5*Math.sin(p.ph)+.1*Math.sin(t*.3+p.ph),.05*Math.sin(t*.9+p.ph),'YXZ');p.g.visible=(p.x-Wv.S.xb)/Wv.S.H>5.5;if(p.g.visible&&Math.abs(p.x-cx)<120){p.m.b.sit(t,p.ph);p.m.sync()}}}}}
+    for(const o of I_){const mv=o.L[0].b;if(!mv&&Math.abs(cx-last)<40)continue;o.L.forEach((p,i)=>{const x=p.x+Math.round((cx+80-p.x)/PER)*PER;e.set(p.t+(mv?.05*Math.sin(t*.8+p.r*5):0),p.r,mv?.07*Math.sin(t*1.1+p.r*3):0);M.compose(v.set(x,p.y+(mv?.15*Math.sin(t*.9+p.r)+Wv.top(x,p.z,QT).y:0),p.z),q.setFromEuler(e),s3.setScalar(p.s));o.setMatrixAt(i,M)});o.instanceMatrix.needsUpdate=true}if(Math.abs(cx-last)>=40)last=cx;
+    const R=pals.length*58;for(const p of pals){p.x+=Math.round((cx+60-p.x)/R)*R;const o=Wv.top(p.x,p.z,QT);p.g.position.set(p.x,o.y-.07+Wv.chop(p.x,p.z),p.z);p.g.rotation.set(.04*Math.sin(t*1.1+p.ph),2.4+.5*Math.sin(p.ph)+.1*Math.sin(t*.3+p.ph),.05*Math.sin(t*.9+p.ph),'YXZ');p.g.visible=o.flat||o.p<.44;if(p.g.visible&&Math.abs(p.x-cx)<120){p.m.b.sit(t,p.ph);p.m.sync()}}}}}
