@@ -1,6 +1,6 @@
 // Tvar lámající se vlny. Řez vlnou je křivka (z,y), která se mění podle fáze p: hrb -> strmá stěna -> přepadající ret -> tuba -> bílá voda.
 // Stejná tabulka slouží jízdě (procesor) i kreslení (grafická karta).
-import * as THREE from 'three';import{clamp,lerp,sstep}from'./core.js?v=1';
+import * as THREE from 'three';import{clamp,lerp,sstep}from'./core.js?v=2';
 const g=z=>Math.exp(-((z/(z<0?1.6:2.3))**2)),k0=[-7,-5.6,-4.4,-3.5,-2.8,-2.25,-1.8,-1.42,-1.08,-.78,-.52,-.3,-.12,.05,.25,.5,.85,1.35,2.1,3.2,4.8,7];
 const mk=(p,z,y)=>({p,z,y});
 const K3=[[-7,-5.4,-4.1,-3.2,-2.5,-1.9,-1.35,-.80,-.42,-.25,-.30,-.62,-1.25,-2.02,-1.74,-1.05,-.15,.75,1.8,3.1,4.8,7],[0,-.01,-.05,-.09,-.11,-.10,-.06,.05,.24,.50,.76,.93,.84,-.02,.62,1.0,1.07,.86,.5,.2,.04,0]];

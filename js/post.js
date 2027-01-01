@@ -1,6 +1,6 @@
 // Obraz: HDR + vyhlazení, záře světel, barevné ladění letního poledne, rozmazání rychlostí
 import * as THREE from 'three';
-import{LITE,store}from'./core.js?v=1';
+import{LITE,store}from'./core.js?v=2';
 const VS='varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}';
 export class Post{constructor(r){this.r=r;this.sc=new THREE.Scene;this.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);this.q=new THREE.Mesh(new THREE.PlaneGeometry(2,2));this.q.frustumCulled=false;this.sc.add(this.q);const o={type:THREE.HalfFloatType,format:THREE.RGBFormat,internalFormat:'R11F_G11F_B10F',minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter};
     this.rt=new THREE.WebGLRenderTarget(4,4,{...o,samples:store.get('q','high')=='ultra'?4:0,resolveDepthBuffer:false});this.b=[0,1,2,3,4].map(()=>[new THREE.WebGLRenderTarget(4,4,{...o,depthBuffer:false}),new THREE.WebGLRenderTarget(4,4,{...o,depthBuffer:false})]);

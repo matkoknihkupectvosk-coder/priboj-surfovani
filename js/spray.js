@@ -1,5 +1,5 @@
 // Tříšť a chomáče pěny: poloha se počítá na grafické kartě přímo z tvaru vlny
-import * as THREE from 'three';import{U,SKY,LITE}from'./core.js?v=1';import{GLSL,WU,TIP}from'./wave.js?v=1';import{WX}from'./water.js?v=1';
+import * as THREE from 'three';import{U,SKY,LITE}from'./core.js?v=2';import{GLSL,WU,TIP}from'./wave.js?v=2';import{WX}from'./water.js?v=2';
 export const puffT={value:null};
 export function spray(scene){const N=LITE?[260,420,170,500]:[620,1150,360,2600],n=N.reduce((a,b)=>a+b);const g=new THREE.InstancedBufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-1,-1,0,1,-1,0,1,1,0,-1,1,0]),3));g.setIndex([0,1,2,0,2,3]);const A=new Float32Array(n*4),K=new Float32Array(n*2);let i=0;N.forEach((c,k)=>{for(let j=0;j<c;j++,i++){A.set([(j+Math.random())/c,Math.random(),Math.random(),Math.random()],i*4);K.set([k,Math.random()],i*2)}});g.setAttribute('a',new THREE.InstancedBufferAttribute(A,4));g.setAttribute('k',new THREE.InstancedBufferAttribute(K,2));g.instanceCount=n;
   const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{...U,...WU,tP:puffT,uCx:{value:0},uWind:{value:1}},vertexShader:`attribute vec4 a;attribute vec2 k;uniform float uCx,uT,uWind;${GLSL}varying vec2 v;varying vec4 q;varying vec3 w;varying float li;

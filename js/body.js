@@ -1,5 +1,5 @@
 // Tělo řidiče: posun a otočení kostí proti klidové póze, inverzní kinematika, hadrová fyzika při pádu
-import * as THREE from 'three';import{V,clamp,lerp}from'./core.js?v=1';
+import * as THREE from 'three';import{V,clamp,lerp}from'./core.js?v=2';
 const Q=()=>new THREE.Quaternion,m1=new THREE.Matrix4,m2=new THREE.Matrix4,a=V(),b=V(),c=V();
 const frame=(d,u,m)=>{a.copy(d).normalize();b.copy(u).addScaledVector(a,-u.dot(a));if(b.lengthSq()<1e-6)b.set(a.y,-a.x,.01).addScaledVector(a,-a.dot(b));b.normalize();c.crossVectors(a,b);return m.makeBasis(a,b,c)};
 export const align=(d0,u0,d1,u1,q=Q())=>{frame(d0,u0,m1);frame(d1,u1,m2);m1.transpose();return q.setFromRotationMatrix(m2.multiply(m1))};

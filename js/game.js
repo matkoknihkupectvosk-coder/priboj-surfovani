@@ -1,5 +1,5 @@
 // Pravidla: vlny, bodování, závod
-import{store,clamp,lerp,sstep,wrapA,damp}from'./core.js?v=1';import*as Wv from'./wave.js?v=1';import{$,toast}from'./ui.js?v=1';
+import{store,clamp,lerp,sstep,wrapA,damp}from'./core.js?v=2';import*as Wv from'./wave.js?v=2';import{$,toast}from'./ui.js?v=2';
 const S=Wv.S;export const f1=(x,n=1)=>x.toFixed(n).replace('.',',');
 export const SIZE=[{n:'Malá',H:1.9},{n:'Střední',H:3},{n:'Velká',H:4.4},{n:'Obří',H:7.5}];
 export const HEAT=[{n:'Laguna',H:2.3,tod:'den',r:9},{n:'Útes',H:3.3,tod:'vecer',r:11.5},{n:'Obr',H:6.2,tod:'boure',r:13.5}];

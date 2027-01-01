@@ -1,5 +1,5 @@
 // Hladina: jedna síť od pláže přes vlnu až po obzor
-import * as THREE from 'three';import{U,SKY,LITE,V}from'./core.js?v=1';import{GLSL,WU,TIP}from'./wave.js?v=1';
+import * as THREE from 'three';import{U,SKY,LITE,V}from'./core.js?v=2';import{GLSL,WU,TIP}from'./wave.js?v=2';
 export const WX={uSh:{value:new THREE.Vector4(0,-99,0,0)},uShD:{value:new THREE.Vector4(1,0,.9,.3)},uFo:{value:null},uRi:{value:null},uDn:{value:null},uDv:{value:null},uBu:{value:null},uWake:{value:1}};
 export function water(scene){
   const nx=LITE?220:360,nt=LITE?96:150,ex=LITE?22:40,T=[];for(let i=ex;i>0;i--)T.push(-i/ex);for(let i=0;i<=nt;i++)T.push(i/nt);for(let i=1;i<=ex;i++)T.push(1+i/ex);

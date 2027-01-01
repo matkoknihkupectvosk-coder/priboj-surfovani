@@ -1,5 +1,5 @@
 // Surfař a prkno: model, postoje, fyzika jízdy po vlně, skoky, pády
-import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=1';import*as Wv from'./wave.js?v=1';import{Body,J,align}from'./body.js?v=1';
+import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=2';import*as Wv from'./wave.js?v=2';import{Body,J,align}from'./body.js?v=2';
 let H,buf,off,tCol,tNrm,G=[];
 export async function loadMan(){[H,buf,off]=await load.bin('surfar.txt');[tCol,tNrm]=await Promise.all([load.tex('surfar.jpg',true),load.tex('surfar_n.jpg')]);
   G=H.l.map(([nv,ni,p,n,u,b,w,ix])=>{const e=new THREE.BufferGeometry,P=new Int16Array(buf,off+p,nv*3),f=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)f[i]=P[i]/14000;e.setAttribute('position',new THREE.BufferAttribute(f,3));e.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,off+n,nv*3).slice(),3,true));e.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(buf,off+u,nv*2).slice(),2,true));e.setAttribute('aB',new THREE.BufferAttribute(new Uint8Array(buf,off+b,nv*4).slice(),4));e.setAttribute('aW',new THREE.BufferAttribute(new Uint8Array(buf,off+w,nv*4).slice(),4,true));e.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,off+ix,ni).slice(),1));return e})}
