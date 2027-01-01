@@ -1,5 +1,5 @@
 // Surfař a prkno: model, postoje, fyzika jízdy po vlně, skoky, pády
-import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=2';import*as Wv from'./wave.js?v=2';import{Body,J,align}from'./body.js?v=2';
+import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=3';import*as Wv from'./wave.js?v=3';import{Body,J,align}from'./body.js?v=3';
 let H,buf,off,tCol,tNrm,G=[];
 export async function loadMan(){[H,buf,off]=await load.bin('surfar.txt');[tCol,tNrm]=await Promise.all([load.tex('surfar.jpg',true),load.tex('surfar_n.jpg')]);
   G=H.l.map(([nv,ni,p,n,u,b,w,ix])=>{const e=new THREE.BufferGeometry,P=new Int16Array(buf,off+p,nv*3),f=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)f[i]=P[i]/14000;e.setAttribute('position',new THREE.BufferAttribute(f,3));e.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,off+n,nv*3).slice(),3,true));e.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(buf,off+u,nv*2).slice(),2,true));e.setAttribute('aB',new THREE.BufferAttribute(new Uint8Array(buf,off+b,nv*4).slice(),4));e.setAttribute('aW',new THREE.BufferAttribute(new Uint8Array(buf,off+w,nv*4).slice(),4,true));e.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,off+ix,ni).slice(),1));return e})}
@@ -54,9 +54,9 @@ export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;t
     Wv.frame(this.x,clamp(this.t,0,1),F);const tp=Wv.TIP,pz=F.p;this.s=F.s;
     if(this.t<.03){this.t=.03;this.u*=1-1.5*dt}
     const lip=pz<.40?tp-.035:lerp(tp-.06,tp-.15,sstep(.40,.53,pz));
-    if(this.t>lip&&va>0){if(pz<.545&&Wv.S.H>1.3&&(I.jump?va>1.5*k:va>4.9*k)){this.launch(ev,va,vx,I);return}if(pz<.38){if(I.st>.5&&spd<4.5*k||(this.ovr=(this.ovr||0)+(I.st>.5?dt:-dt))>.8){if(this.t>tp+.04){this.ovr=0;ev('out');return}}else{this.t=Math.min(this.t,lip+.012);this.ph+=wrapA(-.55-this.ph)*(1-Math.exp(-5*dt));this.w=Math.min(this.w,0)}}else if(pz<.545){// balancuje na hraně
+    if(this.t>lip&&va>0){if(pz<.545&&Wv.S.H>1.3&&(I.jump?va>1.5*k:va>7.2*k)){this.launch(ev,va,vx,I);return}if(pz<.38){if(I.st>.5&&spd<4.5*k||(this.ovr=(this.ovr||0)+(I.st>.5?dt:-dt))>.8){if(this.t>tp+.04){this.ovr=0;ev('out');return}}else{this.t=Math.min(this.t,lip+.012);this.ph+=wrapA(-.55-this.ph)*(1-Math.exp(-5*dt));this.w=Math.min(this.w,0)}}else if(pz<.545){// balancuje na hraně
           this.fl+=dt;this.t=lip;this.ph+=wrapA(-.9-this.ph)*(1-Math.exp(-4*dt));this.w=Math.min(0,this.w);if(this.fl>.9&&pz>.5)return this.wipe(ev,'ret')}else{// strop tuby
-          this.t=lip;this.ph+=wrapA(-.6-this.ph)*(1-Math.exp(-5*dt));this.u*=1-.6*dt;if(va>3.4*k)return this.wipe(ev,'strop')}}else if(this.fl>0){if(this.fl>.25)ev('floater',this.fl);this.fl=0}
+          this.t=lip;this.ph+=wrapA(-.6-this.ph)*(1-Math.exp(-5*dt));this.u*=1-.6*dt;if(va>4.6*k)return this.wipe(ev,'strop')}}else if(this.fl>0){if(this.fl>.25)ev('floater',this.fl);this.fl=0}
     if(this.t>tp+.10&&pz<.4){ev('out');return}
     if(pz>.80&&this.t>.10)return this.wipe(ev,'pena');if(pz>.90)return this.wipe(ev,'pena');
     // tuba: ret je před jezdcem i nad ním

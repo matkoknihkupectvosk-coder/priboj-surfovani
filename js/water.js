@@ -1,5 +1,5 @@
 // Hladina: jedna síť od pláže přes vlnu až po obzor
-import * as THREE from 'three';import{U,SKY,LITE,V}from'./core.js?v=2';import{GLSL,WU,TIP}from'./wave.js?v=2';
+import * as THREE from 'three';import{U,SKY,LITE,V}from'./core.js?v=3';import{GLSL,WU,TIP}from'./wave.js?v=3';
 export const WX={uSh:{value:new THREE.Vector4(0,-99,0,0)},uShD:{value:new THREE.Vector4(1,0,.9,.3)},uFo:{value:null},uRi:{value:null},uDn:{value:null},uDv:{value:null},uBu:{value:null},uWake:{value:1}};
 export function water(scene){
   const nx=LITE?220:360,nt=LITE?96:150,ex=LITE?22:40,T=[];for(let i=ex;i>0;i--)T.push(-i/ex);for(let i=0;i<=nt;i++)T.push(i/nt);for(let i=1;i<=ex;i++)T.push(1+i/ex);
@@ -27,7 +27,7 @@ export function water(scene){
    void main(){float p=vA.x,t=vA.y,s=vB.z;vec3 wp=vP,vd=wp-cameraPosition;float dist=length(vd);vd/=dist;vec3 N=vN/max(length(vN),.001);if(!gl_FrontFacing){N=-N;}
     float face=smoothstep(.02,.35,abs(vT.y));vec2 q=vL;float far=smoothstep(30.,420.,dist),nr=1.-smoothstep(5.,46.,dist);
     // roztřepená hrana rtu: voda se trhá na kapky
-    float tipD=abs(t-${TIP.toFixed(3)});float lipz=smoothstep(.43,.52,p)*(1.-smoothstep(.70,.78,p));if(lipz>0.&&tipD<.05){float n=texture2D(uFo,vec2(q.x*.42,q.y*.16)).r*.6+texture2D(uFo,vec2(q.x*1.7,q.y*.5)).g*.4;if(n<(1.-tipD/.05)*.80*lipz-.02)discard;}
+    float tipD=abs(t-${TIP.toFixed(3)});float lipz=smoothstep(.43,.52,p)*(1.-smoothstep(.70,.78,p));if(lipz>0.&&tipD<.034){float n=texture2D(uFo,vec2(q.x*.95,q.y*.62)).r*.45+texture2D(uFo,vec2(q.x*3.1,q.y*1.9)).r*.35+texture2D(uFo,vec2(q.x*.21,.3)).b*.20;if(n<(1.-tipD/.034)*.78*lipz-.03)discard;}
     // --- drobné vlnky: čtyři velikosti, poryvy větru je místy zvednou ---
     const vec2 st=vec2(1.);float gust=smoothstep(.34,.66,texture2D(uFo,q*.011+uT*.004,1.).b);
     vec3 r1=texture2D(uRi,q*.095*st+vec2(uT*.012,uT*.024)).rgb,r2=texture2D(uRi,q.yx*.037+vec2(-uT*.007,uT*.009)).rgb,r3=texture2D(uRi,q*.33*st+vec2(-uT*.034,uT*.05)).rgb,r4=texture2D(uRi,q.yx*1.05*st.yx+vec2(uT*.07,-uT*.06)).rgb;
@@ -63,7 +63,7 @@ export function water(scene){
     // --- pěna: kolik jí tu je ---
     float big=texture2D(uFo,q*.017+.2,1.).b,cov=0.,L0=uW.z;
     float fr=(1.-smoothstep(.0,.62,t))*(t<0.?exp(t*9.):1.);cov+=fr*mix(.0,.36,smoothstep(.42,.66,big))*(1.-smoothstep(4.,22.,s)*.6)*step(wp.z,3.);
-    cov+=smoothstep(.40,.60,p)*(1.-smoothstep(.0,.16,tipD))*.46*(1.-smoothstep(.72,.9,p));cov+=smoothstep(.42,.55,p)*(1.-smoothstep(.0,.035,tipD))*.55;
+    float lpF=smoothstep(.40,.60,p)*(1.-smoothstep(.72,.9,p))*(1.-smoothstep(.0,.16,tipD));if(lpF>0.){float n=textureLod(uFo,q*vec2(.9,.55),max(0.,log2(dist*.12))).r*.6+textureLod(uFo,q*vec2(3.3,2.1),max(0.,log2(dist*.4))).r*.4;cov+=lpF*.50*(.15+1.45*n*n)+smoothstep(.42,.55,p)*(1.-smoothstep(.72,.9,p))*(1.-smoothstep(.0,.030,tipD))*.55*(.25+1.2*n);}
     cov+=smoothstep(.26,.42,p)*(1.-smoothstep(.0,.045,abs(t-${(TIP+.02).toFixed(3)})))*.30;
     float ww=smoothstep(.74,.90,p)*smoothstep(.20,.34,t)*(1.-smoothstep(.70,.96,t));cov+=ww*1.15;
     float ft=smoothstep(.80,.97,p)*(1.-smoothstep(.20,.36,t))*(t<0.?exp(t*6.):1.);cov+=ft*.44;
@@ -72,14 +72,14 @@ export function water(scene){
     float sh=smoothstep(-150.,-205.,wp.z);if(sh>0.){float ph=wp.z*.085+uT*.42+vn(vec2(wp.x*.012,1.))*4.+vn(vec2(wp.x*.05,3.))*1.2;cov+=sh*(smoothstep(.55,.98,fract(ph))*.85+.10);}
     cov+=(1.-far)*gust*smoothstep(.72,.95,r1.b*.55+r2.b*.45)*.34*(1.-face);// zčeřené špičky vlnek
     cov=clamp(cov,0.,1.2);
-    if(cov>.02){float fl=max(0.,log2(dist*.16));vec2 fq=q;float h0=fld(fq,fl),lo=1.-cov;
+    if(cov>.02){float fl=max(0.,log2(dist*.16));vec2 fq=q;float h0=fld(fq,fl),lo=1.-cov;if(lpF>0.)h0=mix(h0,fld(q*2.3+.4,fl+1.),min(1.,lpF*2.5)*.7);
      float T0=clamp((h0-lo)/.42,0.,1.);// tloušťka vrstvy 0..1
      float e=.05+dist*.004;float hx=clamp((fld(fq+vec2(e,0.),fl)-lo)/.42,0.,1.),hy=clamp((fld(fq+vec2(0.,e),fl)-lo)/.42,0.,1.);
      vec2 bq=fq*1.55+(r3.xy-.5)*.05;vec3 b1=texture2D(uBu,bq).rgb,b2=texture2D(uBu,bq*3.1+.3).rgb;float bn=nr*(1.-ww*.45);
      vec2 raw=vec2(fld(fq*1.9+vec2(e*1.6,0.),fl)-fld(fq*1.9,fl),fld(fq*1.9+vec2(0.,e*1.6),fl)-fld(fq*1.9,fl));vec2 rel=vec2(hx-T0,hy-T0)/e*.13+raw/e*.28*ww+(b1.xy-.5)*-.55*bn+(b2.xy-.5)*-.35*bn;vec3 fN=normalize(G-vX*rel.x-vT*rel.y);
      float crev=mix(1.,smoothstep(-.02,.30,T0-.5*(hx+hy)+.14),.75)*mix(.74,1.,smoothstep(.15,.85,T0));if(ww>.05)crev*=mix(1.,smoothstep(.30,.74,fld(fq*1.9,fl))*.62+.42,ww);// stín v prohlubních
      // bublinová síťka: na okrajích jen řídké bublinky, uvnitř hustá pěna
-     float ring=b1.b*.6+b2.b*.4;float a=smoothstep(.0,.46,T0-(.16-.24*ring)*nr);a*=mix(.55,1.,smoothstep(.05,.55,T0));
+     float ring=b1.b*.6+b2.b*.4;float a=smoothstep(.0,.46,T0-(.16-.24*ring)*nr);a*=mix(.55,1.,smoothstep(.05,.55,T0));a*=mix(1.,.30+.70*smoothstep(.15,1.,T0*.7+.3*b2.b),min(1.,lpF*2.));
      float milk=smoothstep(lo-.36,lo+.10,textureLod(uFo,fq*.145,fl+2.2).r*.6+.2)*step(.05,cov);// mléčné bubliny pod hladinou
      col=mix(col,(sct*2.6+uThin*.055)*scl*1.25+uAmb*.03,milk*.42*(1.-a));
      float nl=dot(fN,L),wr=max((nl+.35)/1.35,0.);float ss=pow(clamp(dot(vd,L)*.5+.5,0.,1.),3.);
