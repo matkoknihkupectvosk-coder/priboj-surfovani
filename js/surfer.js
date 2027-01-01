@@ -1,5 +1,5 @@
 // Surfař a prkno: model, postoje, fyzika jízdy po vlně, skoky, pády
-import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=4';import*as Wv from'./wave.js?v=4';import{Body,J,align}from'./body.js?v=4';
+import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=5';import*as Wv from'./wave.js?v=5';import{Body,J,align}from'./body.js?v=5';
 let H,buf,off,tCol,tNrm,G=[];
 export async function loadMan(){[H,buf,off]=await load.bin('surfar.txt');[tCol,tNrm]=await Promise.all([load.tex('surfar.jpg',true),load.tex('surfar_n.jpg')]);
   G=H.l.map(([nv,ni,p,n,u,b,w,ix])=>{const e=new THREE.BufferGeometry,P=new Int16Array(buf,off+p,nv*3),f=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)f[i]=P[i]/14000;e.setAttribute('position',new THREE.BufferAttribute(f,3));e.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,off+n,nv*3).slice(),3,true));e.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(buf,off+u,nv*2).slice(),2,true));e.setAttribute('aB',new THREE.BufferAttribute(new Uint8Array(buf,off+b,nv*4).slice(),4));e.setAttribute('aW',new THREE.BufferAttribute(new Uint8Array(buf,off+w,nv*4).slice(),4,true));e.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,off+ix,ni).slice(),1));return e})}
@@ -46,16 +46,17 @@ export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;t
     const shore=fz<.2;if(onF&&shore&&!I.br){const want=Math.hypot(c,Wv.S.vp*.96)*(I.gas?1.16:1);if(v<want&&(stand||fz<-.1))v+=(want-v)*(stand?1.5:1.1)*dt}
     if(I.br){if(onF&&shore){const want=Math.hypot(c,Wv.S.vp*.80);v+=(want-v)*2*dt}else if(v>0)v-=7*dt}if(foam)v=damp(v,fz<.2?c*1.04:4,2.2,dt);v=clamp(v,0,26*Math.max(1,k));this.v=v;
     // --- zatáčení ---
-    this.steer=damp(this.steer,I.st,I.st?9:11,dt);const yr=this.steer*(stand?2.75-.035*v:1.9)*clamp(v/3,.5,1)*(I.br?1.3:1);this.yr=damp(this.yr,yr,14,dt);let da=this.yr*dt;
+    this.steer=damp(this.steer,I.st,I.st?9:11,dt);const yr=this.steer*(stand?(onF?2.25:2.75)-.035*v:1.9)*clamp(v/3,.5,1)*(I.br?1.3:1);this.yr=damp(this.yr,yr,14,dt);let da=this.yr*dt;
     if(Math.abs(fx)>.25)this.sx=Math.sign(fx);
-    if(!I.st&&onF&&shore&&stand&&this.pop>.6){// bez řízení se prkno samo drží na stěně a jede od pěny
+    if(!I.st&&onF&&fz<.55&&stand&&this.pop>.6){// bez řízení se prkno samo drží na stěně a jede od pěny
       if(Math.abs(fx)<.25)this.sx=Wv.sideOf(this.x,w);Wv.at(this.x,o.p>.5?.35:.345,E0,w);const er=clamp(E0.z-this.z,-2.5,2.5),vz=-c+er*1.5,hz=clamp(vz/Math.max(v,c*.9),-.96,.15),ta=Math.atan2(hz,this.sx*Math.sqrt(1-hz*hz));da+=wrapA(ta-this.a)*(1-Math.exp(-3.2*dt))}
     this.a=wrapA(this.a+da);fx=Math.cos(this.a);fz=Math.sin(this.a);
     this.x+=fx*v*dt;this.z+=fz*v*dt;
     // pláž: na mělčině prkno zastaví
     const zs=this.shore?this.shore(this.x)+10:-200;if(this.z<zs){this.z=zs;this.v*=1-4*dt;if(!this.bea)ev('beach');this.bea=1}else if(this.z>zs+6)this.bea=0;
     // --- vlna: stěna, pěna, hřeben ---
-    const q=Wv.query(this.x,this.z,this.side,F),sea=fz>.22||(!stand&&fz>-.05);
+    const q=Wv.query(this.x,this.z,this.side,F),sea=fz>(stand&&onF?.6:.22)||(!stand&&fz>-.05);if(stand&&onF&&!sea&&!I.jump&&!q.wall&&q.free&&q.p>.2&&q.t>.45){Wv.at(this.x,.45,E0,q.w);this.z=Math.min(this.z,E0.z)}// přes hřeben jen když tam opravdu míří
+   
     const fm=!q.flat&&q.p>.76&&q.t>.18&&q.t<.72&&q.h>.45&&q.side<0;
     if(fm){if(sea)return this.dive(ev);Wv.at(this.x,.19,E0,q.w);if(this.z>E0.z)this.z=Math.max(E0.z,this.z-9*dt);if(!this.fo)ev('foam');this.fo=1}
     else if(q.wall>0&&q.side<0){if(sea&&!I.jump)return this.dive(ev);if(I.jump&&!this.cool&&q.p<.56)return this.launch(ev,5.2*k,I);Wv.at(this.x,Math.min(q.t,.43),E0,q.w);this.z=Math.min(this.z,E0.z);if(fz>-.5){const ta=Math.atan2(-.72,this.sx*.7);this.a+=wrapA(ta-this.a)*(1-Math.exp(-4*dt))}}

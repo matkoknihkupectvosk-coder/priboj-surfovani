@@ -1,5 +1,5 @@
 // Displej, hlášky, dotykové ovládání, celá obrazovka
-import{TOUCH,VP,vxy}from'./core.js?v=4';
+import{TOUCH,VP,vxy}from'./core.js?v=5';
 export const $=i=>document.getElementById(i);
 export function toast(t,c='',sub=''){const b=$('toast');if(b.children.length>2)b.firstChild.remove();const d=document.createElement('div');d.className=c;const a=document.createElement('b');a.textContent=t;d.append(a);if(sub){const s=document.createElement('span');s.textContent=sub;d.append(s)}b.append(d);setTimeout(()=>d.remove(),2100)}
 // --- dotyk a celá obrazovka ---

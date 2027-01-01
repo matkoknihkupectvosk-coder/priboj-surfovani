@@ -1,5 +1,5 @@
 // Pobřeží: sopečné hory s džunglí, pláž, palmy, lodě, čekající surfaři. Kraj se po 2400 m opakuje, jízda nemá konec.
-import * as THREE from 'three';import{U,SKY,LITE,V,W,rng,clamp,lerp,sstep,load}from'./core.js?v=4';import{Man,makeBoard}from'./surfer.js?v=4';import*as Wv from'./wave.js?v=4';
+import * as THREE from 'three';import{U,SKY,LITE,V,W,rng,clamp,lerp,sstep,load}from'./core.js?v=5';import{Man,makeBoard}from'./surfer.js?v=5';import*as Wv from'./wave.js?v=5';
 export const PER=2400;
 const h2=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};const PX=12;
 const vn=(x,y,px)=>{const i=Math.floor(x),j=Math.floor(y),f=x-i,g=y-j,u=f*f*(3-2*f),v=g*g*(3-2*g),w=a=>((a%px)+px)%px;return lerp(lerp(h2(w(i),j),h2(w(i+1),j),u),lerp(h2(w(i),j+1),h2(w(i+1),j+1),u),v)};
