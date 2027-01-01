@@ -1,0 +1,13 @@
+3D modely ze Sketchfabu (zmenšené a upravené pro hru):
+Date Palm – evolveduk, CC BY 4.0, https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f
+Fisher boat – Batuhan13, CC BY 4.0, https://sketchfab.com/3d-models/385b039e95754dca8d8c045ed0c515cf
+Fishing Boat – RafaelBR873D, CC BY 4.0, https://sketchfab.com/3d-models/6e33005fba3542a2aa61e187321d465e
+Sailboat – sergeif, CC BY 4.0, https://sketchfab.com/3d-models/76d0b1e24be14d2f9a524bfce3001aeb
+Fishing boat – Pabooklas, CC BY 4.0, https://sketchfab.com/3d-models/f4b38ccf5ffb46018aa7931c0e106654
+Patio Set (slunečník) – zhixson, CC BY 4.0, https://sketchfab.com/3d-models/37c3f6ee451f495ba183427a38a804b4
+
+Obloha, písek, korály, skály a židle: Poly Haven (CC0), https://polyhaven.com
+Postavy: Microsoft Rocketbox, Copyright (c) 2020 Microsoft Corporation, licence MIT, https://github.com/microsoft/Microsoft-Rocketbox
+Vykreslování: three.js, licence MIT
+Zvuky a hudba: Freesound.org, CC0 (seznam v souboru snd/ZDROJE.txt)
+Písma: Shrikhand, Outfit, licence SIL OFL
