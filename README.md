@@ -4,9 +4,9 @@ Realistická surfařská hra v prohlížeči pro počítač i telefon. Chytíte 
 
 **Hrát: https://matkoknihkupectvosk-coder.github.io/priboj-surfovani/**
 
-- **Závod:** tři kola (Laguna, Útes, Obr), v každém tři vlny, počítají se dvě nejlepší.
-- **Volné surfování:** čtyři velikosti vln, poledne, západ slunce nebo počasí před bouřkou.
-- **Voda:** lámající se vlna s tubou, průhledná mělčina s pískem a korály, pěna s tloušťkou a bublinami.
-- Ovládání: D a A nahoru a dolů po vlně, W rychlost, S zpomalit, mezerník start a skok, C kamera.
+- **Volné surfování:** otevřené moře, jezdíte všemi směry. Vlny jdou jedna za druhou a lámou se na obě strany.
+- **Závod:** tři kola na čas (Laguna, Útes, Obr), počítají se dvě nejlepší vlny.
+- Čtyři velikosti vln, poledne, západ slunce nebo počasí před bouřkou.
+- Ovládání: A a D zatáčení, W tempo, S zpomalit do tuby, mezerník skok, myš rozhlížení, C kamera, R k další vlně.
 
 Autoři použitých modelů, zvuků a písem jsou v souboru `AUTORI.txt`.

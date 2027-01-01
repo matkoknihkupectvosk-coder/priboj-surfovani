@@ -1,6 +1,6 @@
 // PŘÍBOJ – hlavní smyčka, kamera, události
 import * as THREE from 'three';
-import*as C from'./core.js?v=6';import*as Wv from'./wave.js?v=6';import{water,skyDome,envMap,Wake,WX}from'./water.js?v=6';import{spray,Fx,puffT}from'./spray.js?v=6';import{Post}from'./post.js?v=6';import{coast,land,shoreZ}from'./coast.js?v=6';import{loadMan,Player,lit}from'./surfer.js?v=6';import{Game,SIZE,HEAT,f1}from'./game.js?v=6';import{$,toast,controls}from'./ui.js?v=6';import{Sound}from'./sound.js?v=6';
+import*as C from'./core.js?v=7';import*as Wv from'./wave.js?v=7';import{water,skyDome,envMap,Wake,WX}from'./water.js?v=7';import{spray,Fx,puffT}from'./spray.js?v=7';import{Post}from'./post.js?v=7';import{coast,land,shoreZ}from'./coast.js?v=7';import{loadMan,Player,lit}from'./surfer.js?v=7';import{Game,SIZE,HEAT,f1}from'./game.js?v=7';import{$,toast,controls}from'./ui.js?v=7';import{Sound}from'./sound.js?v=7';
 const{V,VP,TOUCH,LITE,clamp,lerp,damp,wrapA,sstep,store,U,W,TOD}=C,TEST=/[?&]test/.test(location.search),S=Wv.S;
 const prog=(p,t)=>{$('lb').style.transform=`scaleX(${p})`;if(t)$('lt').textContent=t},nap=()=>new Promise(r=>setTimeout(r,15));
 (async()=>{try{
@@ -90,7 +90,7 @@ let hudT=0,wet=0;const tick=dt=>{tt+=dt;U.uT.value=S.T;
   const t=TOD[tod];post.fin.uniforms.ex.value=damp(post.fin.uniforms.ex.value,t.ex*(1+.45*cIn),2.5,dt);
   const sh=WX.uSh.value,g=P.st=='air'?Wv.top(P.p.x,P.p.z,F):null;if(G.mode=='menu'||P.st=='fall'||P.st=='dive')sh.w=0;else{const h=g?Math.max(0,P.p.y-g.y):.4,sn=t.sun;sh.set(P.p.x-sn.x/Math.max(.25,sn.y)*h,g?g.y:P.p.y,P.p.z-sn.z/Math.max(.25,sn.y)*h,.75/(1+h*.5))}{const a=new THREE.Vector3(0,0,1).applyQuaternion(P.root.quaternion),l=Math.hypot(a.x,a.z)||1;WX.uShD.value.set(a.x/l,a.z/l,1.0,.38)}
   sun.target.position.copy(P.p).addScaledVector(P.n,.7);sun.position.copy(sun.target.position).addScaledVector(t.sun,7);
-  cam.updateProjectionMatrix();cam.updateMatrixWorld();fw.set(0,0,-1).applyQuaternion(cam.quaternion);sea.upd(cam);mist.upd(cam.position.x+fw.x*22,cam.position.z+fw.z*12,t.disc?1:1.6);shore.upd(cam.position.x,S.T);
+  cam.updateProjectionMatrix();cam.updateMatrixWorld();fw.set(0,0,-1).applyQuaternion(cam.quaternion);sea.lod=scale<.78?1:0;sea.upd(cam);mist.upd(cam.position.x+fw.x*22,cam.position.z+fw.z*12,t.disc?1:1.6);shore.upd(cam.position.x,S.T);
   wet=damp(wet,P.st=='dive'?1:P.st=='fall'?sstep(.15,.5,P.fall)*sstep(1.9,1.3,P.fall):0,9,dt);
   snd.upd({H:S.H,s:G.mode=='menu'?2:Math.max(P.s||0,0)+Math.abs((P.F?.w?.z??0)-P.z)*.12,tube:P.inT,spd:sp,sq:P.sq||0,ride:P.st=='ride'&&G.mode=='run'?1:0,under:wet,menu:G.mode=='menu'?1:0,storm:tod=='boure'});
   $('dive').style.opacity=G.mode!='menu'?(.6*wet).toFixed(2):0;
