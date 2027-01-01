@@ -1,5 +1,5 @@
 // Pravidla: volné moře, hodnocení každé jízdy, závod na čas
-import{store,clamp,lerp,sstep,wrapA}from'./core.js?v=5';import*as Wv from'./wave.js?v=5';import{$,toast}from'./ui.js?v=5';
+import{store,clamp,lerp,sstep,wrapA}from'./core.js?v=6';import*as Wv from'./wave.js?v=6';import{$,toast}from'./ui.js?v=6';
 const S=Wv.S;export const f1=(x,n=1)=>x.toFixed(n).replace('.',',');
 export const SIZE=[{n:'Malé',H:2},{n:'Střední',H:3},{n:'Velké',H:4.4},{n:'Obří',H:6.5}];
 export const HEAT=[{n:'Laguna',H:2.3,tod:'den',r:9,T:150},{n:'Útes',H:3.3,tod:'vecer',r:11.5,T:150},{n:'Obr',H:5.4,tod:'boure',r:13.5,T:150}];

@@ -1,6 +1,6 @@
 // PŘÍBOJ – hlavní smyčka, kamera, události
 import * as THREE from 'three';
-import*as C from'./core.js?v=5';import*as Wv from'./wave.js?v=5';import{water,skyDome,envMap,Wake,WX}from'./water.js?v=5';import{spray,Fx,puffT}from'./spray.js?v=5';import{Post}from'./post.js?v=5';import{coast,land,shoreZ}from'./coast.js?v=5';import{loadMan,Player,lit}from'./surfer.js?v=5';import{Game,SIZE,HEAT,f1}from'./game.js?v=5';import{$,toast,controls}from'./ui.js?v=5';import{Sound}from'./sound.js?v=5';
+import*as C from'./core.js?v=6';import*as Wv from'./wave.js?v=6';import{water,skyDome,envMap,Wake,WX}from'./water.js?v=6';import{spray,Fx,puffT}from'./spray.js?v=6';import{Post}from'./post.js?v=6';import{coast,land,shoreZ}from'./coast.js?v=6';import{loadMan,Player,lit}from'./surfer.js?v=6';import{Game,SIZE,HEAT,f1}from'./game.js?v=6';import{$,toast,controls}from'./ui.js?v=6';import{Sound}from'./sound.js?v=6';
 const{V,VP,TOUCH,LITE,clamp,lerp,damp,wrapA,sstep,store,U,W,TOD}=C,TEST=/[?&]test/.test(location.search),S=Wv.S;
 const prog=(p,t)=>{$('lb').style.transform=`scaleX(${p})`;if(t)$('lt').textContent=t},nap=()=>new Promise(r=>setTimeout(r,15));
 (async()=>{try{

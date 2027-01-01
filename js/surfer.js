@@ -1,5 +1,5 @@
 // Surfař a prkno: model, postoje, fyzika jízdy po vlně, skoky, pády
-import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=5';import*as Wv from'./wave.js?v=5';import{Body,J,align}from'./body.js?v=5';
+import * as THREE from 'three';import{V,clamp,lerp,damp,wrapA,sstep,load,LITE,U,W,TOUCH}from'./core.js?v=6';import*as Wv from'./wave.js?v=6';import{Body,J,align}from'./body.js?v=6';
 let H,buf,off,tCol,tNrm,G=[];
 export async function loadMan(){[H,buf,off]=await load.bin('surfar.txt');[tCol,tNrm]=await Promise.all([load.tex('surfar.jpg',true),load.tex('surfar_n.jpg')]);
   G=H.l.map(([nv,ni,p,n,u,b,w,ix])=>{const e=new THREE.BufferGeometry,P=new Int16Array(buf,off+p,nv*3),f=new Float32Array(nv*3);for(let i=0;i<nv*3;i++)f[i]=P[i]/14000;e.setAttribute('position',new THREE.BufferAttribute(f,3));e.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(buf,off+n,nv*3).slice(),3,true));e.setAttribute('uv',new THREE.BufferAttribute(new Uint16Array(buf,off+u,nv*2).slice(),2,true));e.setAttribute('aB',new THREE.BufferAttribute(new Uint8Array(buf,off+b,nv*4).slice(),4));e.setAttribute('aW',new THREE.BufferAttribute(new Uint8Array(buf,off+w,nv*4).slice(),4,true));e.setIndex(new THREE.BufferAttribute(new Uint16Array(buf,off+ix,ni).slice(),1));return e})}
@@ -44,6 +44,7 @@ export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;t
     const g=o.n.x*fx+o.n.z*fz;let v=this.v;v+=g*(g>0?9.6:4.2)*k*(foam?0:1)*dt;
     const wait=fz<-.15&&!onF&&!foam&&o.h>1&&w.z>this.z&&w.z-this.z<w.H*9.5;if(wait&&v>c*.72)v-=(v-c*.72)*2.2*dt;const top=wait?Math.min(stand?7.4:3.9,c*.72):stand?7.4:3.9;if(I.gas&&v<top)v+=(stand?4.6:3.4)*dt;v-=(v*v*.030/k+v*(I.gas||onF?.05:.16))*dt;if(!I.gas&&!onF&&!foam&&v<5)v-=.5*dt;
     const shore=fz<.2;if(onF&&shore&&!I.br){const want=Math.hypot(c,Wv.S.vp*.96)*(I.gas?1.16:1);if(v<want&&(stand||fz<-.1))v+=(want-v)*(stand?1.5:1.1)*dt}
+    if(!o.flat&&o.side>0&&fz<-.2&&!I.br&&this.z-w.z<w.H*2.6&&v<c*1.35&&(I.gas||v>3))v+=(c*1.45-v)*1.4*dt;// zpátky přes hřeben dolů na stěnu
     if(I.br){if(onF&&shore){const want=Math.hypot(c,Wv.S.vp*.80);v+=(want-v)*2*dt}else if(v>0)v-=7*dt}if(foam)v=damp(v,fz<.2?c*1.04:4,2.2,dt);v=clamp(v,0,26*Math.max(1,k));this.v=v;
     // --- zatáčení ---
     this.steer=damp(this.steer,I.st,I.st?9:11,dt);const yr=this.steer*(stand?(onF?2.25:2.75)-.035*v:1.9)*clamp(v/3,.5,1)*(I.br?1.3:1);this.yr=damp(this.yr,yr,14,dt);let da=this.yr*dt;
@@ -65,7 +66,7 @@ export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;t
     const r=Wv.query(this.x,this.z,this.side,F);this.F=F;this.side=r.side;this.t=r.t;this.s=r.s;const y=r.y+Wv.chop(this.x,r.a)*(1-sstep(.1,.35,sl)),vy=(y-this.y)/Math.max(dt,.001);
     // skok: mezerníkem kdekoli, na hřebeni sám od sebe při velké rychlosti
     if(I.jump&&!this.jl&&stand&&!this.cool){this.y=y;this.p.set(this.x,y,this.z);this.jl=1;return this.launch(ev,Math.max(0,Math.min(this.vy,7))*.85+3.5,I)}this.jl=I.jump;
-    if(stand&&this.vy>3.1&&vy<this.vy-2.2&&!this.cool&&r.t>.4&&v>6)return this.launch(ev,Math.min(this.vy,8),I);
+    if(stand&&this.vy>3.1&&vy<this.vy-2.2&&!this.cool&&r.t>.4&&v>6&&(!onF||fz>.4))return this.launch(ev,Math.min(this.vy,8),I);
     this.vy=damp(this.vy,clamp(vy,-12,12),16,dt);this.y=y;this.p.set(this.x,y,this.z);this.n.lerp(r.n,1-Math.exp(-(r.flat?5:16)*dt)).normalize();if(r.flat||sl<.1)this.n.x+=Math.cos(this.x*.52-Wv.S.T*1.9)*.02;
     // leží / stojí
     if(this.st=='lie'){if(v>3.75||(onF&&v>3.0&&fz<.1)){this.st='ride';this.pop=Math.max(this.pop,0);ev('pop')}else this.pop=Math.max(0,this.pop-dt*2)}else{this.pop=Math.min(1,this.pop+dt*2.2);if(v<2.2&&!onF&&!foam)this.st='lie'}
@@ -79,7 +80,7 @@ export class Player{constructor(scene){this.sc=scene;this.root=new THREE.Group;t
     Wv.at(this.x,.80,E0,o.w);if((this.dv>.35&&(o.flat||(o.t>.78&&this.z>E0.z-.1)))||this.dv>3){this.side=o.flat&&o.t<.5?-1:1;this.st='lie';this.v=4.2;this.pop=0;this.y=o.y;this.cool=.6;ev('surface')}}
   launch(ev,vy,I){const k=Math.sqrt(Wv.S.H/3);this.st='air';this.air=0;this.gr=0;this.yaw=0;this.cool=.35;let vz=this.v*Math.sin(this.a);if(this.onF&&Math.sin(this.a)<.3)vz=Math.min(vz,-Wv.S.c*1.06);this.v3.set(this.v*Math.cos(this.a),Math.min(vy,9*Math.max(1,k)),vz);this.p.y+=.06;this.w0=this.onF;ev('launch',vy)}
   fly(dt,I,ev){this.air+=dt;this.steer=damp(this.steer,I.st,6,dt);this.yr=damp(this.yr,this.steer*5.6,5,dt);this.yaw+=this.yr*dt;if(!I.st){const t0=Math.round(this.yaw/Math.PI/2)*Math.PI*2;this.yaw+=(t0-this.yaw)*(1-Math.exp(-4*dt))}this.gr=damp(this.gr,(I.jump&&this.air>.25)||I.br?1:0,9,dt);if(this.gr>.6)this.grT=(this.grT||0)+dt;this.v3.y-=9.2*dt;this.p.addScaledVector(this.v3,dt);this.x=this.p.x;this.z=this.p.z;this.inT=damp(this.inT,0,6,dt);
-    const tp=Wv.top(this.x,this.z,F),fr=Wv.query(this.x,this.z,-1,E1);let y=tp.y,sd=tp.flat?-1:tp.t<Wv.TIP?-1:1;if(!fr.wall&&!tp.flat&&this.p.y<tp.y-.7){y=fr.y;sd=-1}this.s=tp.s;this.sf=y;
+    const tp=Wv.top(this.x,this.z,F),fr=Wv.query(this.x,this.z,-1,E1);let y=tp.y,sd=tp.flat?-1:tp.t<Wv.TIP?-1:1;if(this.w0&&Math.sin(this.a)<.3&&!tp.flat&&(fr.wall>0||fr.t>.42)&&this.v3.y<0){const w=fr.w;Wv.at(this.x,Math.min(.41,fr.t),E0,w);this.z=this.p.z=damp(this.z,Math.min(this.z,E0.z),14,dt);y=Math.min(y,E0.y);sd=-1}else if(!fr.wall&&!tp.flat&&this.p.y<tp.y-.7){y=fr.y;sd=-1}this.s=tp.s;this.sf=y;
     if(this.p.y<=y&&(this.v3.y<0||this.p.y<y-.4)){const rot=Math.round(this.yaw/Math.PI/2*2)/2,er=Math.abs(wrapA(this.yaw-rot*Math.PI*2)),T={air:this.air,rot:Math.abs(rot),grab:(this.grT||0)>.25};this.grT=0;if(er>1.3&&this.air>1.15)return this.wipe(ev,'dopad');this.v=Math.hypot(this.v3.x,this.v3.z)*(er>1?.7:.96);this.side=sd;this.st='ride';this.yaw=0;this.yr=0;this.dAir=1;this.y=y;this.vy=0;this.p.y=y;this.cool=.3;ev('land',T)}
     this.lean=damp(this.lean,0,4,dt)}
   // orientace těla a prkna
